@@ -4464,6 +4464,10 @@ function atmDeadlineBlocked(r,resume=null){
  if(dialog?.type!=='atm-deadline-reactivate')showDialog({type:'atm-deadline-reactivate',uuid:r.uuid,expected:r.atmDueAt||null,expectedFinished:r.atmFinishedAt||null,resume});
  return true;
 }
+function atmAdminReactivateOpen(r){
+ if(me?.role!=='admin'||!r?.uuid||!atmTaskLocked(r))return;
+ showDialog({type:'atm-deadline-reactivate',adminReactivate:true,uuid:r.uuid,expected:r.atmDueAt||null,expectedFinished:r.atmFinishedAt||null,expectedTokens:r.atmTokens??null,error:'',saving:false});
+}
 function atmDeadlineMetrics(r,now){
  const end=Date.parse(r.atmDueAt),start=Date.parse(r.atmWindowStartedAt);
  const finished=Date.parse(r.atmFinishedAt||''),paused=Date.parse(r.atmPausedAt||''),at=Number.isFinite(finished)?Math.min(now,finished):Number.isFinite(paused)?Math.min(now,paused):now;
@@ -4488,6 +4492,7 @@ function atmTaskDecor(r,power,visible,state){
  const locked=state!=='active',label=locked?'Reactivar tarea':'Finalizar tarea';
  return (power?'<button type="button" class="atm-task-power" data-atm-deadline-action="power" data-uuid="'+esc(r.uuid)+'" data-locked="'+(locked?'1':'0')+'" aria-label="'+label+'" title="'+label+'" '+(!visible?'hidden ':'')+(locked&&!(r.atmTokens>0)?'disabled':'')+'>'+ATM_POWER_SVG+'</button>':'')+
   '<div class="atm-task-lock" '+(locked?'':'hidden')+'>'+ATM_LOCK_SVG+'<span data-atm-lock-label>'+esc(locked?atmTaskLockLabel(r):'')+'</span></div>'+
+  (me?.role==='admin'?'<button type="button" class="btn atm-deadline-action atm-admin-reactivate atm-general-reactivate" data-atm-deadline-action="admin-reactivate" data-uuid="'+esc(r.uuid)+'" '+(locked?'':'hidden')+'>Reactivar tarea</button>':'')+
   (r.atmIsGeneral===true&&atmDeadlineOwn(r)?'<button type="button" class="btn ghost atm-deadline-action atm-general-reactivate" data-atm-deadline-action="reactivate" data-uuid="'+esc(r.uuid)+'" '+(locked?'':'hidden ') + (r.atmTokens>0?'':'disabled')+'>'+ (r.atmTokens>0?'Reactivar tarea':'Sin tokens disponibles')+'</button>':'');
 }
 function atmDeadlineCard(item){
@@ -4512,7 +4517,7 @@ function atmDeadlineTick(){
    const b=shell.querySelector('.atm-task-power');
    if(b){const visible=r.atmIsGeneral!==true&&(locked||shell.dataset.activeSelected==='1'),label=locked?'Reactivar tarea':'Finalizar tarea';shell.dataset.powerVisible=visible?'1':'0';b.hidden=!visible;b.dataset.locked=locked?'1':'0';b.disabled=locked&&!(r.atmTokens>0);b.setAttribute('aria-label',label);b.title=label}
    const status=shell.querySelector('.atm-task-lock');if(status){status.hidden=!locked;status.querySelector('[data-atm-lock-label]').textContent=locked?atmTaskLockLabel(r):''}
-   const generalButton=shell.querySelector('.atm-general-reactivate');if(generalButton){generalButton.hidden=!locked;generalButton.disabled=!(r.atmTokens>0);generalButton.textContent=r.atmTokens>0?'Reactivar tarea':'Sin tokens disponibles'}
+   const generalButton=shell.querySelector('.atm-general-reactivate');if(generalButton){const adminButton=generalButton.classList.contains('atm-admin-reactivate');generalButton.hidden=!locked;generalButton.disabled=!adminButton&&!(r.atmTokens>0);generalButton.textContent=adminButton||r.atmTokens>0?'Reactivar tarea':'Sin tokens disponibles'}
   }
   const el=shell.querySelector('[data-atm-deadline-id]');if(!el||!r.atmDueAt)continue;
   const m=atmDeadlineMetrics(r,now);el.dataset.expired=m.expired?'1':'0';
@@ -4567,6 +4572,10 @@ function atmDeadlineModal(p){
    '<div class="two">'+b('finish-yes',p.saving?'Guardando…':'Sí, finalizar con corrección',false,'atm-correction-choice')+b('finish-no','Finalizar sin corrección automática',true,'atm-correction-choice')+'</div>'+b('cancel','No, revisar nuevamente',true));
  }
  if(p.type==='atm-deadline-reactivate'){
+  if(p.adminReactivate){
+   if(me?.role!=='admin'||!atmTaskLocked(r))return full('Tarea no disponible','','',cancel);
+   return full('¿Deseas reactivar esta tarea?',esc(r.title||r.vehicle),'<p>La tarea quedará activa sin límite de tiempo. Se conservarán los tokens, bitácoras y seguimientos. Podés asignar un nuevo plazo después.</p>','<div class="two">'+cancel+b('confirm',p.saving?'Guardando…':'Reactivar')+'</div>');
+  }
   if(!atmDeadlineOwn(r))return full('Tarea no disponible','','',cancel);
   const tokens=Number(r.atmTokens||0);
   return full(tokens>0?'¿Estás seguro de que deseas reactivar la tarea?':'Tarea bloqueada',esc(r.title||r.vehicle),
@@ -4597,15 +4606,16 @@ function atmDeadlineModal(p){
 }
 async function atmDeadlineSubmit(p,correction=null){
  const r=atmDeadlineRecord(p.uuid);if(!r||p.saving||p.closing||dialog!==p||!me)return;
- const mode=p.type==='atm-deadline-admin'?'set':p.type==='atm-deadline-cancel'?'cancel_deadline':p.type==='atm-task-correction'?'finish':p.type==='atm-deadline-reactivate'?'reactivate':p.type==='atm-deadline-pause'?'pause':p.type==='atm-deadline-resume'?'resume':null;
+ const mode=p.type==='atm-deadline-admin'?'set':p.type==='atm-deadline-cancel'?'cancel_deadline':p.type==='atm-task-correction'?'finish':p.type==='atm-deadline-reactivate'?(p.adminReactivate?'admin_reactivate':'reactivate'):p.type==='atm-deadline-pause'?'pause':p.type==='atm-deadline-resume'?'resume':null;
  if(!mode)return;
- const admin=['set','cancel_deadline','pause','resume'].includes(mode),actor=me.uuid;
+ const admin=['set','cancel_deadline','pause','resume','admin_reactivate'].includes(mode),actor=me.uuid;
  if(admin?me.role!=='admin':!atmDeadlineOwn(r))return;
  if(!cloud.ready||cloud.busy||cloud.loading||cloud.retryPaused||cloud.expiring||!cloud.lastWork.has(r.uuid)||draftSignature()!==cloud.revision||atmReadOutbox(actor).length){p.error='Sincronizá los cambios pendientes antes de continuar.';overlay.innerHTML=modalHTML();return}
  let due=null;
  if((mode==='pause'||mode==='resume')&&(atmTaskLocked(r)||!r.atmDueAt||(r.atmPausedAt||null)!==p.expectedPaused||((mode==='resume')!==!!r.atmPausedAt))){p.error='La tarea cambió. Actualizá el calendario.';overlay.innerHTML=modalHTML();return}
  if(mode==='set'){const ms=Date.parse(p.selectedDate+'T'+p.selectedTime+':00-06:00');if(!Number.isFinite(ms)){p.error='Seleccioná una fecha y hora válidas.';overlay.innerHTML=modalHTML();return}due=new Date(ms).toISOString()}
  else if(mode==='finish'&&(!atmTaskIsActive(r)||atmTaskLocked(r)||typeof correction!=='boolean')){p.error='La tarea cambió. Actualizá el calendario.';overlay.innerHTML=modalHTML();return}
+ else if(mode==='admin_reactivate'&&(!atmTaskLocked(r)||(r.atmTokens??null)!==p.expectedTokens)){p.error='La tarea cambió. Actualizá el calendario.';overlay.innerHTML=modalHTML();return}
  else if(mode==='reactivate'&&(!atmTaskLocked(r)||!(r.atmTokens>0))){p.error='La tarea cambió. Actualizá el calendario.';overlay.innerHTML=modalHTML();return}
  else if(mode==='cancel_deadline'&&!r.atmDueAt){p.error='Ya no hay un plazo asignado.';overlay.innerHTML=modalHTML();return}
  p.saving=true;p.error='';cloud.busy=true;overlay.innerHTML=modalHTML();
@@ -4617,7 +4627,9 @@ async function atmDeadlineSubmit(p,correction=null){
   if(error)throw error;
   const tokenOK=t=>Number.isInteger(t)&&t>=0&&t<=2;
   if(!data||data.id!==r.uuid||!Number.isFinite(Date.parse(data.server_now)))throw Error('El servidor no confirmó la operación.');
-  if(mode==='cancel_deadline'){
+  if(mode==='admin_reactivate'){
+   if(data.due_at!==null||data.started_at!==null||data.paused_at!==null||data.finished_at!==null||data.correction!==null||data.tokens!==p.expectedTokens)throw Error('El servidor no confirmó la reactivación administrativa sin consumo de tokens.');
+  }else if(mode==='cancel_deadline'){
    if(data.due_at!==null||data.started_at!==null||!(data.tokens===null||tokenOK(data.tokens)))throw Error('El servidor no confirmó la cancelación.');
   }else if(mode==='pause'||mode==='resume'){
    if(!Number.isFinite(Date.parse(data.due_at))||!Number.isFinite(Date.parse(data.started_at))||!tokenOK(data.tokens)||(mode==='pause'?!Number.isFinite(Date.parse(data.paused_at)):data.paused_at!==null))throw Error('El servidor no confirmó el cambio de pausa.');
@@ -4630,7 +4642,7 @@ async function atmDeadlineSubmit(p,correction=null){
   atmDeadlineAnchorTime(data.server_now,actor);
   if(dialog===p)await atmTaskClose(p);
   if(me?.uuid!==actor)return;
-  render(true);notify(mode==='set'?(p.expected?'Tiempo modificado':'Tiempo asignado'):mode==='cancel_deadline'?'Tiempo cancelado':mode==='pause'?'Tiempo pausado':mode==='resume'?'Tiempo reanudado':mode==='finish'?'Tarea finalizada':'Token utilizado. Tarea activa. Tienes 4 horas adicionales.');
+  render(true);notify(mode==='set'?(p.expected?'Tiempo modificado':'Tiempo asignado'):mode==='cancel_deadline'?'Tiempo cancelado':mode==='pause'?'Tiempo pausado':mode==='resume'?'Tiempo reanudado':mode==='finish'?'Tarea finalizada':mode==='admin_reactivate'?'Tarea reactivada sin consumir tokens.':'Token utilizado. Tarea activa. Tienes 4 horas adicionales.');
   if(mode==='finish'&&Array.isArray(data.notice_ids)&&data.notice_ids.length)void atmPushCompletion(data.notice_ids);
  }catch(e){if(dialog===p){p.error=String(e?.message||'No se pudo confirmar la operación.');p.saving=false;p.closing=false;overlay.innerHTML=modalHTML()}}
  finally{cloud.busy=false;if(me?.uuid===actor)cloudRefresh()}
@@ -4644,6 +4656,7 @@ root.addEventListener('click',e=>{
   if(action==='power'){if(!dialog)atmTaskOpenPower(atmDeadlineRecord(b.dataset.uuid));return}
   if(action==='cancel-open'){atmTaskCancelOpen(atmDeadlineRecord(b.dataset.uuid));return}
   if(action==='pause-open'){atmTaskPauseOpen(atmDeadlineRecord(b.dataset.uuid));return}
+  if(action==='admin-reactivate'){atmAdminReactivateOpen(atmDeadlineRecord(b.dataset.uuid));return}
   if(action==='reactivate'){atmDeadlineBlocked(atmDeadlineRecord(b.dataset.uuid));return}
   if(!p||!atmTaskDialogType(p.type)||p.saving||p.closing)return;
   if(action==='cancel'){void atmTaskClose(p);return}
