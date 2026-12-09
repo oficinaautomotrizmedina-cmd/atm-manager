@@ -398,6 +398,15 @@
  background:#fff;border-top:1px solid #d5e5d8;
 }
 #app.atm-has-bottom-nav .nav button{min-height:56px;justify-content:center}
+#app.atm-has-bottom-nav .nav button[data-tab="vineta"]{white-space:nowrap;font-size:10px;min-width:0}
+#app .nav button[data-tab="vineta"] .symbol{display:grid;place-items:center;height:25px}
+#app .nav button[data-tab="vineta"] svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+/* Viñeta QR: pantalla independiente, sin cabecera ni navegación de ATM. */
+#atm-qr-screen{position:fixed;inset:0;z-index:10000;width:100%;height:100%;height:100dvh;background:#edf2f7;overflow:hidden}
+#atm-qr-screen iframe{display:block;width:100%;height:100%;border:0;background:#edf2f7}
+#atm-qr-screen .atm-qr-return{position:absolute;bottom:max(10px,env(safe-area-inset-bottom));left:max(10px,env(safe-area-inset-left));z-index:1;width:42px;height:42px;display:grid;place-items:center;border:1px solid #c6d9cf;border-radius:50%;background:#fff;color:#0e604d;box-shadow:0 2px 9px #0003}
+#atm-qr-screen .atm-qr-return svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#atm-qr-screen .atm-qr-return:focus-visible{outline:3px solid #007b5e;outline-offset:2px}
 #app.atm-has-bottom-nav .content{
  margin-bottom:0!important;
  min-height:0;flex:1 1 0%;
@@ -1975,12 +1984,54 @@ else if(['deleteDay','deleteJob','deleteCopiedLogs'].includes(dialog.type)){
 }
 return '<div class="modalwrap '+(sheet?'sheet':'')+(dialog.type==='accountmenu'?' atm-menu-wrap':'')+(atmTaskFullType(dialog.type)?' atm-task-full':'')+'"><div class="dialog"'+(atmTaskFullType(dialog.type)?' role="dialog" aria-modal="true"':'')+'>'+h+'</div></div>'}
 let historyBooted=false,suppressHistory=false,lastHistoryJSON='',historyRoute='';
+const ATM_QR_URL='https://xtoolautomd-bot.github.io/automotriz-medina-qr/';
+let atmQrScreen=null;
+function atmQrCanOpen(){return !!me&&['employee','supervisor'].includes(me.role)&&me.active!==false}
+function atmQrHomeState(){return {...snapshotState(),tab:'calendar',thread:null,employee:null,dialog:null,ctx:null,draft:''}}
+function atmQrRemove(){
+ if(!atmQrScreen)return;
+ atmQrScreen.remove();atmQrScreen=null;
+ root.inert=false;root.removeAttribute('aria-hidden');
+}
+function atmQrReturnHome(){
+ atmQrRemove();
+ if(!me)return;
+ const home=atmQrHomeState();
+ suppressHistory=true;
+ try{restoreState(home);}finally{suppressHistory=false;}
+ history.replaceState(home,'');lastHistoryJSON=JSON.stringify(home);historyBooted=true;historyRoute=navRoute();
+ nav.querySelector('[data-tab="calendar"]')?.focus({preventScroll:true});
+}
+function atmQrOpen(){
+ if(!atmQrCanOpen()||atmQrScreen||dialog)return;
+ // The employee can leave only after finishing an open draft.
+ if(draft.trim()||ctx||main.querySelector('#draft')?.value?.trim()){notify('Guardá o cancelá la redacción antes de abrir Viñeta QR.');return;}
+ const home=atmQrHomeState();
+ // Back always lands on the calendar; the QR screen is never a saved app route.
+ suppressHistory=true;
+ try{restoreState(home);}finally{suppressHistory=false;}
+ history.replaceState(home,'');history.pushState({...home,atmQr:true},'');
+ lastHistoryJSON=JSON.stringify(home);historyBooted=true;historyRoute=navRoute();
+ const screen=document.createElement('section');screen.id='atm-qr-screen';screen.setAttribute('role','dialog');screen.setAttribute('aria-modal','true');screen.setAttribute('aria-label','Viñeta QR');
+ const frame=document.createElement('iframe');frame.title='Viñeta QR · Automotriz Medina';frame.referrerPolicy='no-referrer';
+ frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox');
+ frame.setAttribute('allow','camera https://xtoolautomd-bot.github.io; clipboard-write https://xtoolautomd-bot.github.io; web-share https://xtoolautomd-bot.github.io');
+ frame.src=ATM_QR_URL;
+ const back=document.createElement('button');back.type='button';back.className='atm-qr-return';back.setAttribute('aria-label','Volver al calendario');back.title='Volver al calendario';
+ back.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg>';
+ back.addEventListener('click',atmQrReturnHome);
+ screen.append(frame,back);atmQrScreen=screen;root.inert=true;root.setAttribute('aria-hidden','true');document.body.append(screen);back.focus({preventScroll:true});
+}
+window.addEventListener('keydown',e=>{if(atmQrScreen&&e.key==='Escape'){e.preventDefault();atmQrReturnHome();}});
+window.addEventListener('pagehide',()=>{atmQrRemove();});
+window.addEventListener('pageshow',e=>{if(e.persisted&&me&&history.state?.atmQr)atmQrReturnHome();});
 let historyGroup=Number(history.state?.atmHistoryGroup)||0,highlightNotice=null,highlightWork=null;
 // Only genuine screen and modal transitions create browser history entries.
 function navRoute(){return JSON.stringify([tab,employee,thread,dialog?.type||null,dialog?.id??dialog?.taskId??null]);}
 function snapshotState(){return {atmManager:true,atmHistoryGroup:historyGroup,meId:me?.id||null,tab,employee,thread,day,week,filter,logDay,logWeek,logEmployee,logCategory,monthCursor,ctx,dialog:['created','logdelete','atm-employee-vehicle'].includes(dialog?.type)?null:dialog,draft};}
 function restoreState(s){atmClockDismiss();if(!me)return;tab=s?.tab||'calendar';employee=s?.employee??null;thread=s?.thread??null;day=workday(s?.day||today);week=workday(s?.week||day);filter=s?.filter||'all';logDay=workday(s?.logDay||day);logWeek=workday(s?.logWeek||logDay);logEmployee=s?.logEmployee||'all';logCategory=reportKinds.some(x=>x.cat===s?.logCategory)?s.logCategory:'Registrar bitácora';monthCursor=s?.monthCursor||day.slice(0,7)+'-01';ctx=s?.ctx||null;dialog=s?.dialog||null;draft=s?.draft||'';error='';render();}
 function syncHistory(replace=false){
+ if(atmQrScreen)return;
  const st=snapshotState(),json=JSON.stringify(st),route=navRoute();
  if(suppressHistory||json===lastHistoryJSON)return;
  if(!historyBooted){
@@ -1992,6 +2043,7 @@ function syncHistory(replace=false){
 }
 window.addEventListener('popstate',e=>{
  if(!me)return;
+ if(atmQrScreen||e.state?.atmQr){atmQrReturnHome();return;}
  // Keep the in-flight vehicle request alive even if Android Back is pressed.
  if(dialog?.type==='atm-employee-vehicle'&&dialog.saving){
   const current=snapshotState();history.pushState(current,'');
@@ -2042,11 +2094,12 @@ function atmRenderBottomNavigation(){
  const admin=me.role==='admin';
  const tabs=admin?[['calendar','Calendario','▦'],['tasks','Tareas','☑'],['chat','Chat','▤']]:
   [['calendar','Calendario','▦'],['records','Registros','📋'],['chat','IA Chat','▤']];
+ if(atmQrCanOpen())tabs.push(['vineta','Viñeta QR','<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h4v4h-3m-4 0h-1v-4m7-3h1"/></svg>']);
  let chatCount=0,calendarCount=0;
  try{chatCount=Number(totalUnread())||0;}catch(e){console.warn('Contador de chat no disponible:',e);}
  try{calendarCount=unreadCalendar().length||0;}catch(e){console.warn('Contador de calendario no disponible:',e);}
  nav.style.display='grid';
- nav.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';
+ nav.style.gridTemplateColumns='repeat('+tabs.length+',minmax(0,1fr))';
  nav.innerHTML=tabs.map(([key,title,symbol])=>
   '<button type="button" data-tab="'+key+'" class="'+(key===tab||(key==='records'&&tab==='logs'&&!admin)?'active':'')+'">'+
   '<span class="symbol">'+symbol+'</span>'+title+
@@ -2054,7 +2107,7 @@ function atmRenderBottomNavigation(){
    key==='calendar'&&calendarCount?'<span class="nav-unread">'+calendarCount+'</span>':'')+
   '</button>').join('');
 }
-function render(keepMainScroll=false){root.classList.toggle('is-admin',me?.role==='admin');head.innerHTML='<button type="button" class="mark" data-a="atm-account-menu" aria-label="Abrir menú del taller" title="Opciones del taller">'+logoIMG()+'</button><div class="grow"><strong>ATM Manager</strong><small>AUTOMOTRIZ MEDINA SV</small></div>'+
+function render(keepMainScroll=false){if(atmQrScreen&&!atmQrCanOpen())atmQrRemove();root.classList.toggle('is-admin',me?.role==='admin');head.innerHTML='<button type="button" class="mark" data-a="atm-account-menu" aria-label="Abrir menú del taller" title="Opciones del taller">'+logoIMG()+'</button><div class="grow"><strong>ATM Manager</strong><small>AUTOMOTRIZ MEDINA SV</small></div>'+
 
  (me?.role==='admin'?'<button data-a="openlogs" class="header-logicon'+(tab==='logs'?' on':'')+'" aria-label="Bitácoras del día" title="Bitácoras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v14H7a3 3 0 0 0-3-3V4Zm16 0h-6a3 3 0 0 0-3 3v14h6a3 3 0 0 1 3-3V4Z"/></svg></button>':'');
 /* Navegación persistente en todas las vistas para cuentas autenticadas, incluyendo IA Chat. */
@@ -2240,7 +2293,7 @@ function atmRepairBottomNavigation(){
  atmUpdateVisibleHeight();
  if(!me)return;
  if(!root.classList.contains('atm-has-bottom-nav')||
-    nav.style.display!=='grid'||nav.querySelectorAll('[data-tab]').length!==3)
+    nav.style.display!=='grid'||nav.querySelectorAll('[data-tab]').length!==(atmQrCanOpen()?4:3))
   atmRenderBottomNavigation();
 }
 window.addEventListener('pageshow',atmRepairBottomNavigation);
@@ -3196,7 +3249,7 @@ root.addEventListener('click',e=>{
  }
 },true);
 
-root.addEventListener('click',e=>{if(Date.now()<blockedClick&&(e.target.closest('[data-a="date"]')||e.target.closest('[data-a="editjob"]')||e.target.closest('[data-a="editbooking"]')||e.target.closest('[data-a="atm-edit-standalone"]')))return;const navbtn=e.target.closest('[data-tab]');if(navbtn){if(me?.role!=='admin'&&navbtn.dataset.tab==='calendar'&&tab==='calendar'&&unreadCalendar().length){atmAcknowledgeCalendarBadge();return;}tab=navbtn.dataset.tab;employee=null;thread=null;ctx=null;draft='';closeDialog();render();if(tab==='chat')atmRefreshChatOnEntry();return}const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(a==='atm-open-calendar-change'){viewCalendarChange(b.dataset.id);return}if(a==='atm-log-editor-cancel'&&dialog?.type==='logeditor'){ctx=null;draft='';closeDialog();render();return}
+root.addEventListener('click',e=>{if(Date.now()<blockedClick&&(e.target.closest('[data-a="date"]')||e.target.closest('[data-a="editjob"]')||e.target.closest('[data-a="editbooking"]')||e.target.closest('[data-a="atm-edit-standalone"]')))return;const navbtn=e.target.closest('[data-tab]');if(navbtn){if(navbtn.dataset.tab==='vineta'){atmQrOpen();return;}if(me?.role!=='admin'&&navbtn.dataset.tab==='calendar'&&tab==='calendar'&&unreadCalendar().length){atmAcknowledgeCalendarBadge();return;}tab=navbtn.dataset.tab;employee=null;thread=null;ctx=null;draft='';closeDialog();render();if(tab==='chat')atmRefreshChatOnEntry();return}const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(a==='atm-open-calendar-change'){viewCalendarChange(b.dataset.id);return}if(a==='atm-log-editor-cancel'&&dialog?.type==='logeditor'){ctx=null;draft='';closeDialog();render();return}
 if(a==='atm-log-editor-draft'&&dialog?.type==='logeditor'&&me?.role!=='admin'&&ctx?.category==='Registrar bitácora'){
  draft=overlay.querySelector('#atm-log-text')?.value||draft;
  if(ctx.jobId!=null)drafts[me.id+':'+ctx.jobId]=draft;
@@ -4426,6 +4479,7 @@ async function cloudInitialize(){
  finally{atmSessionBooting=false;if(!me&&!cloud.sessionRestoring)render();}}
 /* Chequeo de actualización sólo-lectura; nunca recargar con cambios sin guardar. */
 window.atmCanApplyUpdate=()=>{
+ if(atmQrScreen)return false;
  if(atmSessionBooting||cloud.busy||cloud.loading||cloud.skip||cloud.sessionRestoring||cloud.expiring||cloud.retryPaused)return false;
  if(dialog||ctx||pending||drag||atmWeekSwipe||atmWeekFinishTimer||atmClock||draft.trim())return false;
  if(!me){
