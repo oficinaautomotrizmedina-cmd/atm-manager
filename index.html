@@ -490,6 +490,15 @@
  #app.atm-has-bottom-nav.atm-has-invoices .header{flex-wrap:wrap}
  #app.atm-has-bottom-nav .header .atm-header-three{width:100%;justify-content:flex-end}
 }
+/* Marca más visible sin cambiar el tamaño de los accesos ni la altura de la cabecera. */
+#app.atm-has-bottom-nav .header button.mark{width:46px;height:46px;min-width:46px;padding:1px;border-radius:9px}
+#app.atm-has-bottom-nav .header button.mark .logo-image{display:block;width:100%;height:100%;max-width:100%;max-height:100%;border-radius:7px;object-fit:cover}
+#app.atm-has-bottom-nav.atm-has-invoices .header>.grow strong{white-space:normal;font-size:14px}
+#app.atm-has-bottom-nav.atm-has-invoices .header>.grow small{overflow-wrap:normal}
+@media(max-width:390px){
+ #app.atm-has-bottom-nav.atm-has-invoices .header>.grow strong{font-size:13px}
+ #app.atm-has-bottom-nav.atm-has-invoices .header>.grow small{font-size:7px}
+}
 /* Portales externos: pantalla independiente, sin cabecera ni navegación de ATM. */
 #atm-qr-screen{position:fixed;inset:0;z-index:10000;width:100%;height:100%;height:100dvh;background:#edf2f7;overflow:hidden}
 #atm-qr-screen iframe{display:block;width:100%;height:100%;border:0;background:#edf2f7}
