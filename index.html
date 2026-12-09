@@ -401,19 +401,46 @@
 @media (display-mode:standalone),(display-mode:fullscreen){
  #app.atm-has-bottom-nav .nav{padding-bottom:max(4px,env(safe-area-inset-bottom,0px))}
 }
-#app.atm-has-bottom-nav .nav button{position:relative;min-height:0;justify-content:flex-start;align-items:center;gap:3px;padding:1px 0 0;min-width:0;font-size:12px;line-height:1.2}
-#app.atm-has-bottom-nav .nav .symbol{display:grid;place-items:center;height:34px;width:34px;font-size:30px;flex:none}
-#app.atm-has-bottom-nav .nav .symbol svg{display:block;width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
-#app.atm-has-bottom-nav .nav [data-tab="gestion"] .symbol svg{width:34px;height:34px;stroke-width:2.8}
-#app.atm-has-bottom-nav .nav .atm-nav-label{display:block;max-width:100%;min-height:28px;line-height:14px;text-align:center}
-#app.atm-has-bottom-nav .nav [data-tab="gestion"] .atm-nav-label{max-width:84px}
-#app.atm-has-bottom-nav .nav .nav-unread{position:absolute;top:1px;right:calc(50% - 28px);margin:0}
-@media(max-width:380px){#app.is-admin .nav button{font-size:11px}#app.is-admin .nav .atm-nav-label{line-height:13px}}
-#app .header .atm-header-records,#app .chathead .atm-header-records{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;flex:none;border:1px solid #ffffff48;border-radius:9px;background:#ffffff14;color:#fff;padding:5px 7px;font-size:10px;line-height:1.15;font-weight:750}
-#app .header .atm-header-records svg,#app .chathead .atm-header-records svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#app .atm-header-records.active{background:#ffffff42;outline:1px solid #ffffff65}
-#app .atm-header-records:focus-visible{outline:2px solid #d7f5e2;outline-offset:2px}
-@media(max-width:360px){#app .chathead .atm-header-records{padding:4px;font-size:9px}#app .chathead .atm-header-records svg{width:21px;height:21px}}
+#app.atm-has-bottom-nav .nav button{position:relative;min-height:44px;justify-content:center;align-items:center;gap:2px;padding:1px 0;min-width:0;font-size:12px;line-height:1.2}
+#app.atm-has-bottom-nav .nav .symbol{display:grid;place-items:center;height:28px;width:28px;font-size:26px;flex:none}
+#app.atm-has-bottom-nav .nav .symbol svg{display:block;width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#app.atm-has-bottom-nav .nav .atm-nav-label{display:block;max-width:100%;line-height:14px;text-align:center}
+#app.atm-has-bottom-nav .nav .nav-unread{position:absolute;top:0;right:calc(50% - 25px);margin:0}
+/* Accesos directos del encabezado, compactos y alineados. */
+#app.atm-has-bottom-nav .header{padding:12px 12px;gap:8px}
+#app.atm-has-bottom-nav .header button.mark{width:40px;height:40px;min-width:40px}
+#app.atm-has-bottom-nav .header .mark .logo-image{max-width:100%;max-height:100%}
+#app.atm-has-bottom-nav .header>.grow strong{display:block;font-size:17px;line-height:1.1;white-space:nowrap}
+#app.atm-has-bottom-nav .header>.grow small{font-size:9px;line-height:1.15}
+#app .atm-header-actions{display:flex;align-items:stretch;gap:5px;flex:none}
+#app .atm-header-actions .atm-header-access{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;flex:none;width:51px;min-width:0;height:54px;border:1px solid #ffffff48;border-radius:9px;background:#216d5b;color:#fff;padding:3px 2px;font-size:9px;line-height:10px;font-weight:750;text-align:center}
+#app .atm-header-actions .atm-header-access[data-tab="gestion"]{width:67px}
+#app .atm-header-actions .atm-header-access svg{display:block;flex:none;width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#app .atm-header-actions .atm-header-access[data-tab="gestion"] svg{width:25px;height:25px;stroke-width:2.8}
+#app .atm-header-actions .atm-header-access[data-tab="gestion"] svg [fill="#fff"]{fill:#216d5b}
+#app .atm-header-actions .atm-header-access span{display:block;min-height:20px;white-space:normal}
+#app .atm-header-actions .atm-header-access.on{outline:1px solid #e6ffe9;border-color:#fff;box-shadow:inset 0 0 0 1px #ffffff55}
+#app .atm-header-actions .atm-header-access:focus-visible{outline:2px solid #d7f5e2;outline-offset:2px}
+#app .atm-chat-portals{background:#0e604d;padding:0 10px 7px;flex:none;justify-content:flex-end}
+#app .atm-chat-portals .atm-header-access{width:auto!important;height:34px;flex-direction:row;padding:4px 8px;gap:5px;font-size:10px;line-height:12px}
+#app .atm-chat-portals .atm-header-access svg{width:21px;height:21px}
+#app .atm-chat-portals .atm-header-access span{min-height:0}
+@media(max-width:390px){
+ #app.atm-has-bottom-nav .header{padding:10px 8px;gap:6px}
+ #app.atm-has-bottom-nav .header button.mark{width:34px;height:34px;min-width:34px}
+ #app.atm-has-bottom-nav .header>.grow strong{font-size:15px}
+ #app.atm-has-bottom-nav .header>.grow small{font-size:8px}
+ #app .header .atm-header-actions{gap:4px}
+ #app .header .atm-header-actions .atm-header-access{width:45px;font-size:8.5px;height:50px}
+ #app .header .atm-header-actions .atm-header-access[data-tab="gestion"]{width:61px}
+}
+@media(max-width:345px){
+ #app.atm-has-bottom-nav .header{gap:5px;padding-left:6px;padding-right:6px}
+ #app.atm-has-bottom-nav .header button.mark{width:30px;height:30px;min-width:30px}
+ #app.atm-has-bottom-nav .header>.grow strong{font-size:14px}
+ #app .header .atm-header-actions .atm-header-access{width:43px;font-size:8px}
+ #app .header .atm-header-actions .atm-header-access[data-tab="gestion"]{width:58px}
+}
 /* Viñeta QR: pantalla independiente, sin cabecera ni navegación de ATM. */
 #atm-qr-screen{position:fixed;inset:0;z-index:10000;width:100%;height:100%;height:100dvh;background:#edf2f7;overflow:hidden}
 #atm-qr-screen iframe{display:block;width:100%;height:100%;border:0;background:#edf2f7}
@@ -1463,7 +1490,7 @@ function chatHTML(){
  }).join('');
  const chatContext=ctx?.category==='Registrar bitácora'?null:ctx;
  const placeholder=isAdmin?'Escribí un aviso o instrucción...':chatContext?.replyTo?'Escribí tu respuesta...':chatContext?.category?'Escribí el reporte...':'Elegí una categoría con + para escribir';
- return '<div class="chatframe"><div class="chathead">'+(isAdmin?'<button data-a="backchat" aria-label="Volver a conversaciones">‹</button>':'<button data-a="backcalendar" aria-label="Volver al calendario">‹</button>')+avatarHTML+'<span class="grow"><strong>'+esc(isAdmin?u.name:'Administración')+'</strong><small>Automotriz Medina SV</small></span>'+atmHeaderRecordsHTML()+'<button data-a="openlogs" title="Bitácoras" aria-label="Bitácoras">▤</button><button data-a="chatmenu" title="Opciones">⋮</button></div>'+
+ return '<div class="chatframe"><div class="chathead">'+(isAdmin?'<button data-a="backchat" aria-label="Volver a conversaciones">‹</button>':'<button data-a="backcalendar" aria-label="Volver al calendario">‹</button>')+avatarHTML+'<span class="grow"><strong>'+esc(isAdmin?u.name:'Administración')+'</strong><small>Automotriz Medina SV</small></span><button data-a="openlogs" title="Bitácoras" aria-label="Bitácoras">▤</button><button data-a="chatmenu" title="Opciones">⋮</button></div>'+atmHeaderActionsHTML(true)+
  '<div class="messages" id="messages"><div class="pill" style="align-self:center;background:white">'+(isAdmin?'MENSAJES E INSTRUCCIONES':'AVISOS DE ADMINISTRACIÓN Y REPORTES')+'</div>'+html+(ms.length?'':'<p class="sub" style="text-align:center;margin:auto">Sin avisos todavía.</p>')+'</div>'+
  (chatContext?'<div class="contextwrap"><div class="tagcontext">'+esc(chatContext.replyTo?'Respuesta autorizada':chatContext.category)+(chatContext.vehicle?' · '+esc(chatContext.vehicle):'')+'</div><button data-a="clearctx" aria-label="Cancelar redacción">×</button></div>':'')+
  (isAdmin?'<label class="allow-reply"><input type="checkbox" id="allowReply" '+(adminAllowReply?'checked':'')+'> Permitir que el empleado responda este mensaje</label>':'')+
@@ -2118,17 +2145,20 @@ const ATM_NAV_TASKS='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="
 const ATM_NAV_CHAT='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 3H4a2 2 0 0 0-2 2v13l5-4h11a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Z"/><path d="M6 7h10M6 10h8m9-1v10l-4-3h-7"/></svg>';
 const ATM_NAV_QR='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h4v4h-3m-4 0h-1v-4m7-3h1"/></svg>';
 const ATM_NAV_VEHICLES='<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="4" width="29" height="37" rx="4"/><path d="M15 12h14M15 18h14M15 24h8"/><path d="M19 31l4-8h13l4 8" fill="#fff"/><rect x="17" y="31" width="25" height="9" rx="2" fill="#fff"/><path d="M21 40v3m17-3v3m-16-8h3m11 0h3"/></svg>';
+const ATM_NAV_RECORDS='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6M9 10h6m-6 4h6m-6 4h4"/></svg>';
+const ATM_HEADER_LOGS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v14H7a3 3 0 0 0-3-3V4Zm16 0h-6a3 3 0 0 0-3 3v14h6a3 3 0 0 1 3-3V4Z"/></svg>';
 function atmNavTabs(){
  if(!me)return [];
- const tabs=me.role==='admin'?[['calendar','Calendario',ATM_NAV_CALENDAR],['tasks','Tareas',ATM_NAV_TASKS],['chat','Chat',ATM_NAV_CHAT]]:
-  [['calendar','Calendario',ATM_NAV_CALENDAR],['chat','IA Chat',ATM_NAV_CHAT]];
- if(atmQrCanOpen())tabs.push(['vineta','Viñeta QR',ATM_NAV_QR]);
- if(atmVehiclePortalUrl())tabs.push(['gestion','Gestión de vehículos',ATM_NAV_VEHICLES]);
- return tabs;
+ return me.role==='admin'?[['calendar','Calendario',ATM_NAV_CALENDAR],['tasks','Tareas',ATM_NAV_TASKS],['chat','Chat',ATM_NAV_CHAT]]:
+  [['calendar','Calendario',ATM_NAV_CALENDAR],['chat','IA Chat',ATM_NAV_CHAT],['records','Registros',ATM_NAV_RECORDS]];
 }
-function atmHeaderRecordsHTML(){
- if(!me||me.role==='admin')return '';
- return '<button type="button" data-tab="records" class="atm-header-records'+(['records','logs'].includes(tab)?' active':'')+'" aria-label="Registros" title="Registros"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6M9 10h6m-6 4h6m-6 4h4"/></svg><span>Registros</span></button>';
+function atmHeaderActionsHTML(chatDetail=false){
+ if(!me)return '';
+ const buttons=[];
+ if(me.role==='admin'&&!chatDetail)buttons.push('<button type="button" data-a="openlogs" class="atm-header-access header-logicon'+(tab==='logs'?' on':'')+'" aria-label="Bitácoras del día" title="Bitácoras">'+ATM_HEADER_LOGS+'<span>Bitácoras</span></button>');
+ if(atmQrCanOpen())buttons.push('<button type="button" data-tab="vineta" class="atm-header-access" aria-label="Viñeta QR" title="Viñeta QR">'+ATM_NAV_QR+'<span>Viñeta QR</span></button>');
+ if(atmVehiclePortalUrl())buttons.push('<button type="button" data-tab="gestion" class="atm-header-access" aria-label="Gestión de vehículos" title="Gestión de vehículos">'+ATM_NAV_VEHICLES+'<span>'+(chatDetail?'Gestión de vehículos':'Gestión de<br>vehículos')+'</span></button>');
+ return buttons.length?'<div class="atm-header-actions'+(chatDetail?' atm-chat-portals':'')+'">'+buttons.join('')+'</div>':'';
 }
 function atmRenderBottomNavigation(){
  root.classList.toggle('atm-has-bottom-nav',!!me);
@@ -2141,14 +2171,14 @@ function atmRenderBottomNavigation(){
  nav.style.gridTemplateColumns='repeat('+tabs.length+',minmax(0,1fr))';
  nav.innerHTML=tabs.map(([key,title,symbol])=>
   '<button type="button" data-tab="'+key+'" class="'+(key===tab||(key==='records'&&tab==='logs'&&!admin)?'active':'')+'">'+
-  '<span class="symbol">'+symbol+'</span><span class="atm-nav-label">'+(key==='gestion'?'Gestión de<br>vehículos':esc(title))+'</span>'+
+  '<span class="symbol">'+symbol+'</span><span class="atm-nav-label">'+esc(title)+'</span>'+
   (key==='chat'&&chatCount?'<span class="nav-unread">'+chatCount+'</span>':
    key==='calendar'&&calendarCount?'<span class="nav-unread">'+calendarCount+'</span>':'')+
   '</button>').join('');
 }
 function render(keepMainScroll=false){if(atmQrScreen&&(!me||String(me.uuid||me.id)!==atmQrScreen.dataset.owner||(atmQrScreen.dataset.portal==='vehicles'?atmVehiclePortalUrl()!==atmQrScreen.dataset.portalUrl:!atmQrCanOpen())))atmQrRemove();root.classList.toggle('is-admin',me?.role==='admin');head.innerHTML='<button type="button" class="mark" data-a="atm-account-menu" aria-label="Abrir menú del taller" title="Opciones del taller">'+logoIMG()+'</button><div class="grow"><strong>ATM Manager</strong><small>AUTOMOTRIZ MEDINA SV</small></div>'+
 
- (me?.role==='admin'?'<button data-a="openlogs" class="header-logicon'+(tab==='logs'?' on':'')+'" aria-label="Bitácoras del día" title="Bitácoras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v14H7a3 3 0 0 0-3-3V4Zm16 0h-6a3 3 0 0 0-3 3v14h6a3 3 0 0 1 3-3V4Z"/></svg></button>':atmHeaderRecordsHTML());
+ atmHeaderActionsHTML();
 /* Navegación persistente en todas las vistas para cuentas autenticadas, incluyendo IA Chat. */
 atmRenderBottomNavigation();
 drawMain(keepMainScroll);overlay.innerHTML=modalHTML();
