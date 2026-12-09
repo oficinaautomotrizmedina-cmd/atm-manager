@@ -1986,7 +1986,7 @@ return '<div class="modalwrap '+(sheet?'sheet':'')+(dialog.type==='accountmenu'?
 let historyBooted=false,suppressHistory=false,lastHistoryJSON='',historyRoute='';
 const ATM_QR_URL='https://xtoolautomd-bot.github.io/automotriz-medina-qr/';
 let atmQrScreen=null;
-function atmQrCanOpen(){return !!me&&['employee','supervisor'].includes(me.role)&&me.active!==false}
+function atmQrCanOpen(){return !!me&&['admin','employee','supervisor'].includes(me.role)&&me.active!==false}
 function atmQrHomeState(){return {...snapshotState(),tab:'calendar',thread:null,employee:null,dialog:null,ctx:null,draft:''}}
 function atmQrRemove(){
  if(!atmQrScreen)return;
