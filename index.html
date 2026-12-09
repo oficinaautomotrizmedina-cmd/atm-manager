@@ -441,22 +441,20 @@
  #app .header .atm-header-actions .atm-header-access{width:43px;font-size:8px}
  #app .header .atm-header-actions .atm-header-access[data-tab="gestion"]{width:58px}
 }
-/* Accesos principales ampliados para todas las cuentas autenticadas. */
-#app.atm-has-bottom-nav .header .atm-header-actions .atm-header-access{width:74px;height:64px;font-size:11px;line-height:12px;gap:2px;padding:2px}
-#app.atm-has-bottom-nav .header .atm-header-actions .atm-header-access[data-tab="gestion"]{width:88px}
+/* Accesos principales compactos y separados, para ambas interfaces. */
+#app.atm-has-bottom-nav .header .atm-header-actions{gap:18px}
+#app.atm-has-bottom-nav .header .atm-header-actions .atm-header-access{width:66px;height:58px;font-size:11px;line-height:11px;gap:2px;padding:1px 2px;border-radius:8px}
+#app.atm-has-bottom-nav .header .atm-header-actions .atm-header-access[data-tab="gestion"]{width:76px}
 #app.atm-has-bottom-nav .header .atm-header-actions .atm-header-access svg{width:28px;height:28px}
 #app.atm-has-bottom-nav .header .atm-header-actions .atm-header-access[data-tab="gestion"] svg{width:30px;height:30px}
-#app.atm-has-bottom-nav .header .atm-header-actions .atm-header-access span{min-height:24px}
-#app.atm-has-bottom-nav .atm-chat-portals .atm-header-access{height:40px;font-size:11px;padding:5px 10px}
+#app.atm-has-bottom-nav .header .atm-header-actions .atm-header-access span{min-height:22px}
+#app.atm-has-bottom-nav .atm-chat-portals{gap:18px}
+#app.atm-has-bottom-nav .atm-chat-portals .atm-header-access{height:38px;font-size:11px;padding:4px 8px}
 #app.atm-has-bottom-nav .atm-chat-portals .atm-header-access svg{width:25px;height:25px}
 #app .atm-menu-wrap .atm-menu-logs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:390px){
- #app.atm-has-bottom-nav .header .atm-header-actions .atm-header-access{width:64px;height:62px;font-size:10px}
- #app.atm-has-bottom-nav .header .atm-header-actions .atm-header-access[data-tab="gestion"]{width:78px}
-}
-@media(max-width:345px){
- #app.atm-has-bottom-nav .header .atm-header-actions .atm-header-access{width:60px;height:62px}
- #app.atm-has-bottom-nav .header .atm-header-actions .atm-header-access[data-tab="gestion"]{width:74px}
+ #app.atm-has-bottom-nav .header .atm-header-actions .atm-header-access{width:58px;font-size:10px}
+ #app.atm-has-bottom-nav .header .atm-header-actions .atm-header-access[data-tab="gestion"]{width:68px}
 }
 /* Viñeta QR: pantalla independiente, sin cabecera ni navegación de ATM. */
 #atm-qr-screen{position:fixed;inset:0;z-index:10000;width:100%;height:100%;height:100dvh;background:#edf2f7;overflow:hidden}
