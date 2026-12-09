@@ -456,7 +456,41 @@
  #app.atm-has-bottom-nav .header .atm-header-actions .atm-header-access{width:58px;font-size:10px}
  #app.atm-has-bottom-nav .header .atm-header-actions .atm-header-access[data-tab="gestion"]{width:68px}
 }
-/* Viñeta QR: pantalla independiente, sin cabecera ni navegación de ATM. */
+/* Tres accesos en la misma cabecera: tamaños ajustados para mantener la marca visible. */
+#app.atm-has-bottom-nav .header .atm-header-three{gap:12px}
+#app.atm-has-bottom-nav .header .atm-header-three .atm-header-access{width:58px;font-size:10px}
+#app.atm-has-bottom-nav .header .atm-header-three .atm-header-access[data-tab="gestion"]{width:70px}
+#app.atm-has-bottom-nav .header .atm-header-three .atm-header-access[data-tab="facturas"]{width:56px}
+#app.atm-has-bottom-nav .atm-chat-portals.atm-header-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#app.atm-has-bottom-nav .atm-chat-portals.atm-header-three .atm-header-access{min-width:0;padding:3px 4px;gap:4px;font-size:10px;line-height:11px}
+#app.atm-has-bottom-nav .atm-chat-portals.atm-header-three .atm-header-access span{min-width:0;white-space:normal}
+#app.atm-has-bottom-nav.atm-has-invoices .header>.grow strong{font-size:15px}
+#app.atm-has-bottom-nav.atm-has-invoices .header>.grow small{font-size:8px}
+@media(max-width:390px){
+ #app.atm-has-bottom-nav .header .atm-header-three .atm-header-access{width:56px;font-size:9.5px}
+ #app.atm-has-bottom-nav .header .atm-header-three .atm-header-access[data-tab="gestion"]{width:68px}
+ #app.atm-has-bottom-nav .header .atm-header-three .atm-header-access[data-tab="facturas"]{width:53px}
+ #app.atm-has-bottom-nav.atm-has-invoices .header>.grow strong{font-size:13.5px}
+ #app.atm-has-bottom-nav.atm-has-invoices .header>.grow small{font-size:7.4px}
+}
+@media(max-width:365px){
+ #app.atm-has-bottom-nav .header .atm-header-three{gap:10px}
+ #app.atm-has-bottom-nav .header .atm-header-three .atm-header-access{width:54px}
+ #app.atm-has-bottom-nav .header .atm-header-three .atm-header-access[data-tab="gestion"]{width:64px}
+ #app.atm-has-bottom-nav .header .atm-header-three .atm-header-access[data-tab="facturas"]{width:50px}
+}
+@media(max-width:345px){
+ #app.atm-has-bottom-nav .header .atm-header-three{gap:8px}
+ #app.atm-has-bottom-nav .header .atm-header-three .atm-header-access{width:48px;font-size:9px}
+ #app.atm-has-bottom-nav .header .atm-header-three .atm-header-access[data-tab="gestion"]{width:60px}
+ #app.atm-has-bottom-nav .header .atm-header-three .atm-header-access[data-tab="facturas"]{width:46px}
+ #app.atm-has-bottom-nav.atm-has-invoices .header>.grow strong{font-size:13px}
+}
+@media(max-width:315px){
+ #app.atm-has-bottom-nav.atm-has-invoices .header{flex-wrap:wrap}
+ #app.atm-has-bottom-nav .header .atm-header-three{width:100%;justify-content:flex-end}
+}
+/* Portales externos: pantalla independiente, sin cabecera ni navegación de ATM. */
 #atm-qr-screen{position:fixed;inset:0;z-index:10000;width:100%;height:100%;height:100dvh;background:#edf2f7;overflow:hidden}
 #atm-qr-screen iframe{display:block;width:100%;height:100%;border:0;background:#edf2f7}
 #atm-qr-screen .atm-qr-return{position:absolute;bottom:max(10px,env(safe-area-inset-bottom));left:max(10px,env(safe-area-inset-left));z-index:1;width:42px;height:42px;display:grid;place-items:center;border:1px solid #c6d9cf;border-radius:50%;background:#fff;color:#0e604d;box-shadow:0 2px 9px #0003}
@@ -2051,8 +2085,21 @@ function atmVehiclePortalUrl(account=me){
  if(!Object.prototype.hasOwnProperty.call(ATM_VEHICLE_EMPLOYEES,username))return null;
  return ATM_VEHICLE_PORTAL_BASE+'empleado.html#empleado='+ATM_VEHICLE_EMPLOYEES[username];
 }
+function atmInvoicePortalUrl(account=me){
+ if(!account||account.active===false)return null;
+ if(account.role==='admin')return ATM_VEHICLE_PORTAL_BASE+'facturas.html?v=3';
+ if(!['employee','supervisor'].includes(account.role))return null;
+ const username=String(account.username||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ if(!Object.prototype.hasOwnProperty.call(ATM_VEHICLE_EMPLOYEES,username))return null;
+ return ATM_VEHICLE_PORTAL_BASE+'facturas.html?empleado='+ATM_VEHICLE_EMPLOYEES[username]+'&v=3';
+}
 let atmQrScreen=null;
 function atmQrCanOpen(){return !!me&&['admin','employee','supervisor'].includes(me.role)&&me.active!==false}
+function atmPortalUrl(kind){
+ if(kind==='vehicles')return atmVehiclePortalUrl();
+ if(kind==='invoices')return atmInvoicePortalUrl();
+ return kind==='qr'&&atmQrCanOpen()?ATM_QR_URL:null;
+}
 function atmQrHomeState(){return {...snapshotState(),tab:'calendar',thread:null,employee:null,dialog:null,ctx:null,draft:''}}
 function atmQrRemove(){
  if(!atmQrScreen)return;
@@ -2069,9 +2116,9 @@ function atmQrReturnHome(){
  nav.querySelector('[data-tab="calendar"]')?.focus({preventScroll:true});
 }
 function atmQrOpen(kind='qr'){
- const vehicle=kind==='vehicles',url=vehicle?atmVehiclePortalUrl():atmQrCanOpen()?ATM_QR_URL:null;
+ const url=atmPortalUrl(kind);
  if(!url||atmQrScreen||dialog)return;
- const label=vehicle?'Gestión de vehículos':'Viñeta QR';
+ const label=kind==='vehicles'?'Gestión de vehículos':kind==='invoices'?'Facturas':'Viñeta QR';
  if(draft.trim()||ctx||main.querySelector('#draft')?.value?.trim()){notify('Guardá o cancelá la redacción antes de abrir '+label+'.');return;}
  const home=atmQrHomeState();
  // Back always lands on the calendar; the QR screen is never a saved app route.
@@ -2161,6 +2208,7 @@ const ATM_NAV_TASKS='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="
 const ATM_NAV_CHAT='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 3H4a2 2 0 0 0-2 2v13l5-4h11a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Z"/><path d="M6 7h10M6 10h8m9-1v10l-4-3h-7"/></svg>';
 const ATM_NAV_QR='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h4v4h-3m-4 0h-1v-4m7-3h1"/></svg>';
 const ATM_NAV_VEHICLES='<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="4" width="29" height="37" rx="4"/><path d="M15 12h14M15 18h14M15 24h8"/><path d="M19 31l4-8h13l4 8" fill="#fff"/><rect x="17" y="31" width="25" height="9" rx="2" fill="#fff"/><path d="M21 40v3m17-3v3m-16-8h3m11 0h3"/></svg>';
+const ATM_NAV_INVOICES='<svg viewBox="0 0 28 30" aria-hidden="true"><path d="M5 2h18v26l-4-3-5 3-4-3-5 3z"/><path d="M9 7h10M9 11h10M9 15h4M19 15v9m2-7h-3a1.7 1.7 0 0 0 0 3.4h1.5a1.7 1.7 0 0 1 0 3.4h-3"/></svg>';
 const ATM_NAV_RECORDS='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6M9 10h6m-6 4h6m-6 4h4"/></svg>';
 const ATM_HEADER_LOGS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v14H7a3 3 0 0 0-3-3V4Zm16 0h-6a3 3 0 0 0-3 3v14h6a3 3 0 0 1 3-3V4Z"/></svg>';
 function atmNavTabs(){
@@ -2173,7 +2221,8 @@ function atmHeaderActionsHTML(chatDetail=false){
  const buttons=[];
  if(atmQrCanOpen())buttons.push('<button type="button" data-tab="vineta" class="atm-header-access" aria-label="Viñeta QR" title="Viñeta QR">'+ATM_NAV_QR+'<span>Viñeta QR</span></button>');
  if(atmVehiclePortalUrl())buttons.push('<button type="button" data-tab="gestion" class="atm-header-access" aria-label="Gestión de vehículos" title="Gestión de vehículos">'+ATM_NAV_VEHICLES+'<span>'+(chatDetail?'Gestión de vehículos':'Gestión de<br>vehículos')+'</span></button>');
- return buttons.length?'<div class="atm-header-actions'+(chatDetail?' atm-chat-portals':'')+'">'+buttons.join('')+'</div>':'';
+ if(atmInvoicePortalUrl())buttons.push('<button type="button" data-tab="facturas" class="atm-header-access" aria-label="Facturas" title="Facturas">'+ATM_NAV_INVOICES+'<span>Facturas</span></button>');
+ return buttons.length?'<div class="atm-header-actions'+(chatDetail?' atm-chat-portals':'')+(buttons.length===3?' atm-header-three':'')+'">'+buttons.join('')+'</div>':'';
 }
 function atmRenderBottomNavigation(){
  root.classList.toggle('atm-has-bottom-nav',!!me);
@@ -2191,7 +2240,7 @@ function atmRenderBottomNavigation(){
    key==='calendar'&&calendarCount?'<span class="nav-unread">'+calendarCount+'</span>':'')+
   '</button>').join('');
 }
-function render(keepMainScroll=false){if(atmQrScreen&&(!me||String(me.uuid||me.id)!==atmQrScreen.dataset.owner||(atmQrScreen.dataset.portal==='vehicles'?atmVehiclePortalUrl()!==atmQrScreen.dataset.portalUrl:!atmQrCanOpen())))atmQrRemove();root.classList.toggle('is-admin',me?.role==='admin');head.innerHTML='<button type="button" class="mark" data-a="atm-account-menu" aria-label="Abrir menú del taller" title="Opciones del taller">'+logoIMG()+'</button><div class="grow"><strong>ATM Manager</strong><small>AUTOMOTRIZ MEDINA SV</small></div>'+
+function render(keepMainScroll=false){if(atmQrScreen&&(!me||String(me.uuid||me.id)!==atmQrScreen.dataset.owner||atmPortalUrl(atmQrScreen.dataset.portal)!==atmQrScreen.dataset.portalUrl))atmQrRemove();root.classList.toggle('is-admin',me?.role==='admin');root.classList.toggle('atm-has-invoices',!!atmInvoicePortalUrl());head.innerHTML='<button type="button" class="mark" data-a="atm-account-menu" aria-label="Abrir menú del taller" title="Opciones del taller">'+logoIMG()+'</button><div class="grow"><strong>ATM Manager</strong><small>AUTOMOTRIZ MEDINA SV</small></div>'+
 
  atmHeaderActionsHTML();
 /* Navegación persistente en todas las vistas para cuentas autenticadas, incluyendo IA Chat. */
@@ -3333,7 +3382,7 @@ root.addEventListener('click',e=>{
  }
 },true);
 
-root.addEventListener('click',e=>{if(Date.now()<blockedClick&&(e.target.closest('[data-a="date"]')||e.target.closest('[data-a="editjob"]')||e.target.closest('[data-a="editbooking"]')||e.target.closest('[data-a="atm-edit-standalone"]')))return;const navbtn=e.target.closest('[data-tab]');if(navbtn){if(navbtn.dataset.tab==='vineta'){atmQrOpen();return;}if(navbtn.dataset.tab==='gestion'){atmQrOpen('vehicles');return;}if(navbtn.dataset.tab==='records'&&tab==='chat'&&(ctx||draft.trim()||main.querySelector('#draft')?.value?.trim())){notify('Guardá o cancelá la redacción antes de abrir Registros.');return;}if(me?.role!=='admin'&&navbtn.dataset.tab==='calendar'&&tab==='calendar'&&unreadCalendar().length){atmAcknowledgeCalendarBadge();return;}tab=navbtn.dataset.tab;employee=null;thread=null;ctx=null;draft='';closeDialog();render();if(tab==='chat')atmRefreshChatOnEntry();return}const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(a==='atm-open-calendar-change'){viewCalendarChange(b.dataset.id);return}if(a==='atm-log-editor-cancel'&&dialog?.type==='logeditor'){ctx=null;draft='';closeDialog();render();return}
+root.addEventListener('click',e=>{if(Date.now()<blockedClick&&(e.target.closest('[data-a="date"]')||e.target.closest('[data-a="editjob"]')||e.target.closest('[data-a="editbooking"]')||e.target.closest('[data-a="atm-edit-standalone"]')))return;const navbtn=e.target.closest('[data-tab]');if(navbtn){if(navbtn.dataset.tab==='vineta'){atmQrOpen();return;}if(navbtn.dataset.tab==='gestion'){atmQrOpen('vehicles');return;}if(navbtn.dataset.tab==='facturas'){atmQrOpen('invoices');return;}if(navbtn.dataset.tab==='records'&&tab==='chat'&&(ctx||draft.trim()||main.querySelector('#draft')?.value?.trim())){notify('Guardá o cancelá la redacción antes de abrir Registros.');return;}if(me?.role!=='admin'&&navbtn.dataset.tab==='calendar'&&tab==='calendar'&&unreadCalendar().length){atmAcknowledgeCalendarBadge();return;}tab=navbtn.dataset.tab;employee=null;thread=null;ctx=null;draft='';closeDialog();render();if(tab==='chat')atmRefreshChatOnEntry();return}const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(a==='atm-open-calendar-change'){viewCalendarChange(b.dataset.id);return}if(a==='atm-log-editor-cancel'&&dialog?.type==='logeditor'){ctx=null;draft='';closeDialog();render();return}
 if(a==='atm-log-editor-draft'&&dialog?.type==='logeditor'&&me?.role!=='admin'&&ctx?.category==='Registrar bitácora'){
  draft=overlay.querySelector('#atm-log-text')?.value||draft;
  if(ctx.jobId!=null)drafts[me.id+':'+ctx.jobId]=draft;
