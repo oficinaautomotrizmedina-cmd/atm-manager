@@ -441,6 +441,23 @@
  #app .header .atm-header-actions .atm-header-access{width:43px;font-size:8px}
  #app .header .atm-header-actions .atm-header-access[data-tab="gestion"]{width:58px}
 }
+/* Administrador: dos accesos principales más grandes; Bitácoras en el menú del logo. */
+#app.is-admin .header .atm-header-actions .atm-header-access{width:74px;height:64px;font-size:11px;line-height:12px;gap:2px;padding:2px}
+#app.is-admin .header .atm-header-actions .atm-header-access[data-tab="gestion"]{width:88px}
+#app.is-admin .header .atm-header-actions .atm-header-access svg{width:28px;height:28px}
+#app.is-admin .header .atm-header-actions .atm-header-access[data-tab="gestion"] svg{width:30px;height:30px}
+#app.is-admin .header .atm-header-actions .atm-header-access span{min-height:24px}
+#app.is-admin .atm-chat-portals .atm-header-access{height:40px;font-size:11px;padding:5px 10px}
+#app.is-admin .atm-chat-portals .atm-header-access svg{width:25px;height:25px}
+#app .atm-menu-wrap .atm-menu-logs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:390px){
+ #app.is-admin .header .atm-header-actions .atm-header-access{width:64px;height:62px;font-size:10px}
+ #app.is-admin .header .atm-header-actions .atm-header-access[data-tab="gestion"]{width:78px}
+}
+@media(max-width:345px){
+ #app.is-admin .header .atm-header-actions .atm-header-access{width:60px;height:62px}
+ #app.is-admin .header .atm-header-actions .atm-header-access[data-tab="gestion"]{width:74px}
+}
 /* Viñeta QR: pantalla independiente, sin cabecera ni navegación de ATM. */
 #atm-qr-screen{position:fixed;inset:0;z-index:10000;width:100%;height:100%;height:100dvh;background:#edf2f7;overflow:hidden}
 #atm-qr-screen iframe{display:block;width:100%;height:100%;border:0;background:#edf2f7}
@@ -1490,7 +1507,7 @@ function chatHTML(){
  }).join('');
  const chatContext=ctx?.category==='Registrar bitácora'?null:ctx;
  const placeholder=isAdmin?'Escribí un aviso o instrucción...':chatContext?.replyTo?'Escribí tu respuesta...':chatContext?.category?'Escribí el reporte...':'Elegí una categoría con + para escribir';
- return '<div class="chatframe"><div class="chathead">'+(isAdmin?'<button data-a="backchat" aria-label="Volver a conversaciones">‹</button>':'<button data-a="backcalendar" aria-label="Volver al calendario">‹</button>')+avatarHTML+'<span class="grow"><strong>'+esc(isAdmin?u.name:'Administración')+'</strong><small>Automotriz Medina SV</small></span><button data-a="openlogs" title="Bitácoras" aria-label="Bitácoras">▤</button><button data-a="chatmenu" title="Opciones">⋮</button></div>'+atmHeaderActionsHTML(true)+
+ return '<div class="chatframe"><div class="chathead">'+(isAdmin?'<button data-a="backchat" aria-label="Volver a conversaciones">‹</button>':'<button data-a="backcalendar" aria-label="Volver al calendario">‹</button>')+avatarHTML+'<span class="grow"><strong>'+esc(isAdmin?u.name:'Administración')+'</strong><small>Automotriz Medina SV</small></span>'+(isAdmin?'':'<button data-a="openlogs" title="Bitácoras" aria-label="Bitácoras">▤</button>')+'<button data-a="chatmenu" title="Opciones">⋮</button></div>'+atmHeaderActionsHTML(true)+
  '<div class="messages" id="messages"><div class="pill" style="align-self:center;background:white">'+(isAdmin?'MENSAJES E INSTRUCCIONES':'AVISOS DE ADMINISTRACIÓN Y REPORTES')+'</div>'+html+(ms.length?'':'<p class="sub" style="text-align:center;margin:auto">Sin avisos todavía.</p>')+'</div>'+
  (chatContext?'<div class="contextwrap"><div class="tagcontext">'+esc(chatContext.replyTo?'Respuesta autorizada':chatContext.category)+(chatContext.vehicle?' · '+esc(chatContext.vehicle):'')+'</div><button data-a="clearctx" aria-label="Cancelar redacción">×</button></div>':'')+
  (isAdmin?'<label class="allow-reply"><input type="checkbox" id="allowReply" '+(adminAllowReply?'checked':'')+'> Permitir que el empleado responda este mensaje</label>':'')+
@@ -1633,6 +1650,7 @@ if(atmTaskDialogType(dialog.type)){
  else if(dialog.type==='accountmenu'){
  h='<div class="row"><h3>Opciones del taller</h3><button class="btn ghost" data-a="close" aria-label="Cerrar menú">×</button></div>'+
 
+ (me?.role==='admin'?'<button type="button" class="opt atm-menu-logs" data-a="openlogs"><span class="ico">'+ATM_HEADER_LOGS+'</span><span><strong>Bitácoras</strong></span></button>':'')+
  '<button class="opt" data-a="atm-push-enable"><span class="ico">🔔</span><span><strong>Activar notificaciones</strong><small>Registrar este teléfono para recibir avisos de chat</small></span></button>'+
  '<button class="opt" data-a="atm-push-test"><span class="ico">📳</span><span><strong>Probar notificaciones</strong><small>Enviar una prueba solamente a tus dispositivos</small></span></button>'+
  '<button class="opt" data-a="gotonotices"><span class="ico">▤</span><span><strong>Notificaciones</strong></span></button>'+
@@ -2155,7 +2173,6 @@ function atmNavTabs(){
 function atmHeaderActionsHTML(chatDetail=false){
  if(!me)return '';
  const buttons=[];
- if(me.role==='admin'&&!chatDetail)buttons.push('<button type="button" data-a="openlogs" class="atm-header-access header-logicon'+(tab==='logs'?' on':'')+'" aria-label="Bitácoras del día" title="Bitácoras">'+ATM_HEADER_LOGS+'<span>Bitácoras</span></button>');
  if(atmQrCanOpen())buttons.push('<button type="button" data-tab="vineta" class="atm-header-access" aria-label="Viñeta QR" title="Viñeta QR">'+ATM_NAV_QR+'<span>Viñeta QR</span></button>');
  if(atmVehiclePortalUrl())buttons.push('<button type="button" data-tab="gestion" class="atm-header-access" aria-label="Gestión de vehículos" title="Gestión de vehículos">'+ATM_NAV_VEHICLES+'<span>'+(chatDetail?'Gestión de vehículos':'Gestión de<br>vehículos')+'</span></button>');
  return buttons.length?'<div class="atm-header-actions'+(chatDetail?' atm-chat-portals':'')+'">'+buttons.join('')+'</div>':'';
