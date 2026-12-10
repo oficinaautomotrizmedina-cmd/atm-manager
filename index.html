@@ -502,9 +502,9 @@
 /* Portales externos: pantalla independiente, sin cabecera ni navegación de ATM. */
 #atm-qr-screen{position:fixed;inset:0;z-index:10000;width:100%;height:100%;height:100dvh;background:#edf2f7;overflow:hidden}
 #atm-qr-screen iframe{display:block;width:100%;height:100%;border:0;background:#edf2f7}
-#atm-qr-screen .atm-qr-return{position:absolute;bottom:max(10px,env(safe-area-inset-bottom));left:max(10px,env(safe-area-inset-left));z-index:1;width:42px;height:42px;display:grid;place-items:center;border:1px solid #c6d9cf;border-radius:50%;background:#fff;color:#0e604d;box-shadow:0 2px 9px #0003}
-#atm-qr-screen .atm-qr-return svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#atm-qr-screen .atm-qr-return:focus-visible{outline:3px solid #007b5e;outline-offset:2px}
+#atm-qr-screen .atm-qr-return{position:absolute;bottom:max(10px,env(safe-area-inset-bottom));left:max(10px,env(safe-area-inset-left));z-index:1;width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:0;background:transparent;color:#fff;box-shadow:none;appearance:none;-webkit-tap-highlight-color:transparent}
+#atm-qr-screen .atm-qr-return svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 1px #000b) drop-shadow(0 0 1px #000c)}
+#atm-qr-screen .atm-qr-return:focus-visible{outline:2px solid currentColor;outline-offset:1px;border-radius:4px}
 #app.atm-has-bottom-nav .content{
  margin-bottom:0!important;
  min-height:0;flex:1 1 0%;
