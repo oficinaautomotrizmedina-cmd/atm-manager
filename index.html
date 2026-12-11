@@ -804,6 +804,49 @@
 #atm-attendance-demo .atd-refresh:disabled{opacity:.5}
 
 
+
+/* Attendance administration: access from workshop menu only. */
+#app .atm-menu-wrap .atm-menu-attendance svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#app .atm-attendance-admin{padding:16px 14px 24px;max-width:720px;margin:auto;color:inherit}
+#app .atm-attendance-admin [hidden]{display:none!important}
+#app .atm-attendance-admin .aa-heading{display:flex;align-items:center;gap:9px;margin:3px 0 20px;min-height:34px}
+#app .atm-attendance-admin h1{font-size:22px;line-height:1.25;letter-spacing:-.55px;margin:0;color:inherit}
+#app .atm-attendance-admin h2{font-size:15px;margin:0;color:inherit}
+#app .atm-attendance-admin .aa-back{border:0;background:transparent;color:inherit;font-size:34px;line-height:1;padding:0 9px 0 0;min-width:34px}
+#app .atm-attendance-admin .aa-screen{animation:aa-enter .28s ease both}
+@keyframes aa-enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+#app .atm-attendance-admin .aa-menu{display:flex;flex-direction:column;gap:10px}
+#app .atm-attendance-admin .aa-menu button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card,#fff);color:inherit;border:1px solid #8fa8a655;border-radius:11px;padding:14px 12px;min-height:64px}
+#app .atm-attendance-admin .aa-menu button:active{background:#16856416}
+#app .atm-attendance-admin .aa-menu button>span{flex:1;min-width:0}
+#app .atm-attendance-admin .aa-menu svg{width:24px;height:24px;flex:none;fill:none;stroke:#168564;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#app .atm-attendance-admin .aa-menu strong{display:block;font-size:13px;font-weight:750}
+#app .atm-attendance-admin .aa-menu small{display:block;font-size:11px;line-height:1.4;opacity:.76;margin-top:4px}
+#app .atm-attendance-admin .aa-menu .aa-chevron{flex:none;font-size:23px;opacity:.5}
+#app .atm-attendance-admin .aa-segments{display:flex;gap:3px;padding:4px;background:#8fa8a620;border:1px solid #8fa8a633;border-radius:9px;margin:8px 0 16px}
+#app .atm-attendance-admin .aa-segments button{flex:1;min-height:36px;border:0;border-radius:6px;background:transparent;color:inherit;font-size:12px}
+#app .atm-attendance-admin .aa-segments .aa-selected{background:var(--card,#fff);color:#168564;box-shadow:0 1px 5px #24443820;font-weight:800}
+#app .atm-attendance-admin label{display:block;font-size:12px;font-weight:700;margin:13px 0 6px}
+#app .atm-attendance-admin input,#app .atm-attendance-admin select{display:block;width:100%;min-height:42px;border:1px solid #8fa8a677;border-radius:8px;background:var(--card,#fff);color:inherit;padding:10px;font:13px system-ui}
+#app .atm-attendance-admin select option{background:white;color:#19372e}
+#app .atm-attendance-admin .aa-query{width:100%;min-height:44px;border:0;border-radius:9px;background:#168564;color:white;font-weight:750;font-size:13px;margin:14px 0 10px}
+#app .atm-attendance-admin .aa-query:disabled{opacity:.5}
+#app .atm-attendance-admin .aa-note{font-size:11px;line-height:1.5;opacity:.76;margin:10px 0}
+#app .atm-attendance-admin .aa-card{padding:13px;background:var(--card,#fff);border:1px solid #8fa8a655;border-radius:10px;margin:10px 0;overflow-wrap:anywhere}
+#app .atm-attendance-admin .aa-card p{font-size:12px;line-height:1.55;margin:6px 0}
+#app .atm-attendance-admin .aa-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;margin:8px 0}
+#app .atm-attendance-admin .aa-meta span:first-child{opacity:.75}
+#app .atm-attendance-admin .aa-meta b{text-align:right}
+#app .atm-attendance-admin .aa-status{display:inline-flex;padding:4px 8px;border-radius:6px;color:#168564;background:#16856415;font-size:10px;font-weight:750;white-space:normal}
+#app .atm-attendance-admin .aa-status.late{color:#ad7217;background:#efba371d}
+#app .atm-attendance-admin .aa-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+#app .atm-attendance-admin .aa-stat{padding:11px 5px;background:var(--card,#fff);border:1px solid #8fa8a655;border-radius:9px;text-align:center}
+#app .atm-attendance-admin .aa-stat b{display:block;font-size:20px;color:#168564;font-variant-numeric:tabular-nums}
+#app .atm-attendance-admin .aa-stat small{display:block;margin-top:4px;font-size:10px;line-height:1.4}
+#app .atm-attendance-admin .aa-empty{text-align:center;padding:24px 8px;font-size:13px;line-height:1.6;opacity:.8}
+#app .atm-attendance-admin .aa-error{color:#d24b4b;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+@media(prefers-reduced-motion:reduce){#app .atm-attendance-admin .aa-screen{animation:none}}
+
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><link href="./manifest.webmanifest" rel="manifest"/><meta content="#0e604d" name="theme-color"/></head><body><div id="app"><div class="header" id="head"></div><div class="content" id="main"></div><div class="nav" id="nav"></div><div id="atm-pull-refresh" class="atm-pull-indicator" role="status" aria-live="polite" aria-hidden="true"><span class="atm-pull-symbol">↓</span><span class="atm-pull-label">Deslizá para actualizar</span></div><div id="overlay"></div><div class="floattrash" id="trash">🗑</div><div class="toast" id="toast"></div></div>
 <script>
 (()=>{
@@ -1900,6 +1943,7 @@ if(atmTaskDialogType(dialog.type)){
  h='<div class="row"><h3>Opciones del taller</h3><button class="btn ghost" data-a="close" aria-label="Cerrar menú">×</button></div>'+
 
  (me?.role==='admin'?'<button type="button" class="opt atm-menu-logs" data-a="openlogs"><span class="ico">'+ATM_HEADER_LOGS+'</span><span><strong>Bitácoras</strong></span></button>':'')+
+ (atmAttendanceAdminAllowed()?'<button type="button" class="opt atm-menu-attendance" data-a="atm-attendance-admin"><span class="ico">'+ATM_AA_CLOCK+'</span><span><strong>Asistencia</strong></span></button>':'')+
  '<button class="opt" data-a="atm-push-enable"><span class="ico">🔔</span><span><strong>Activar notificaciones</strong><small>Registrar este teléfono para recibir avisos de chat</small></span></button>'+
  '<button class="opt" data-a="atm-push-test"><span class="ico">📳</span><span><strong>Probar notificaciones</strong><small>Enviar una prueba solamente a tus dispositivos</small></span></button>'+
  '<button class="opt" data-a="gotonotices"><span class="ico">▤</span><span><strong>Notificaciones</strong></span></button>'+
@@ -2395,7 +2439,7 @@ window.addEventListener('popstate',e=>{
  if(!previous||stale){const current=snapshotState();history.pushState(current,'');lastHistoryJSON=JSON.stringify(current);}
 });
 
-function drawMain(keep=false){if(tab==='entry-notices'&&me?.role!=='admin')tab='calendar';if(tab==='entry-notices'&&me?.role==='admin'&&cloud.ready){head.style.display='flex';atmEntryAdminMount();return}let scroll=keep?main.scrollTop:0;
+function drawMain(keep=false){if(tab==='attendance'&&!atmAttendanceAdminAllowed())tab='calendar';if(tab==='attendance'&&atmAttendanceAdminAllowed()&&cloud.ready){head.style.display='flex';atmAttendanceAdminMount();return}if(tab==='entry-notices'&&me?.role!=='admin')tab='calendar';if(tab==='entry-notices'&&me?.role==='admin'&&cloud.ready){head.style.display='flex';atmEntryAdminMount();return}let scroll=keep?main.scrollTop:0;
 const oldChat=keep?main.querySelector('#messages'):null;
 const lastChatScroll=oldChat?.scrollTop??null;
 const wasAtChatBottom=!!oldChat&&oldChat.scrollHeight-oldChat.clientHeight-oldChat.scrollTop<90;
@@ -2834,6 +2878,107 @@ function atmEntryAdminMount(){
  });
  refresh();
 }
+
+
+/* Administrative attendance: read-only pilot, no background polling. */
+function atmAttendanceAdminAllowed(account=me){return !!account?.uuid&&account.role==='admin'&&account.active!==false}
+const ATM_AA_CLOCK='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>';
+const ATM_AA_SECTIONS=[
+ ['entries','Entradas y salidas','Registro de marcaciones por fecha.',ATM_AA_CLOCK],
+ ['history','Historial de asistencia','Consultas diarias, semanales y mensuales.',ATM_NAV_CALENDAR],
+ ['hours','Horas trabajadas','Tiempo acumulado por empleado.','<svg viewBox="0 0 24 24"><path d="M3 19h18M6 15V9M12 15V5M18 15v-4"/></svg>'],
+ ['compliance','Cumplimiento de horarios','Llegadas tardías, salidas anticipadas y ausencias.',ATM_NAV_TASKS],
+ ['correction','Corrección de marcaciones','Ajustes administrativos con historial de cambios.','<svg viewBox="0 0 24 24"><path d="M4 20h4L20 8l-4-4L4 16zM14 6l4 4"/></svg>'],
+ ['settings','Configuración de horarios','Horarios laborales y jornadas por empleado.','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v9h9"/></svg>']
+];
+function atmAARange(date,period,today=atmActualToday()){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>today)return null;
+ const d=new Date(date+'T12:00:00Z');if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==date)return null;
+ const y=d.getUTCFullYear(),m=d.getUTCMonth(),day=d.getUTCDate(),iso=x=>x.toISOString().slice(0,10);
+ let from=date,to=date;
+ if(period==='week'){const monday=new Date(Date.UTC(y,m,day-(d.getUTCDay()+6)%7,12));from=iso(monday);to=iso(new Date(Date.UTC(monday.getUTCFullYear(),monday.getUTCMonth(),monday.getUTCDate()+6,12)))}
+ if(period==='month'){from=iso(new Date(Date.UTC(y,m,1,12)));to=iso(new Date(Date.UTC(y,m+1,0,12)))}
+ return {from,to:to>today?today:to};
+}
+function atmAALateMinutes(at){
+ const d=new Date(at);if(!at||!Number.isFinite(d.getTime()))return null;
+ const p=new Intl.DateTimeFormat('en-GB',{timeZone:atmEntryTZ,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d);
+ return Number(p.find(x=>x.type==='hour').value)*60+Number(p.find(x=>x.type==='minute').value)-480;
+}
+function atmAttendanceAdminMount(){
+ if(!atmAttendanceAdminAllowed())return;
+ const actor=String(me.uuid),old=main.querySelector('.atm-attendance-admin');
+ if(old?.dataset.owner===actor)return;
+ const host=document.createElement('div');host.className='atm-attendance-admin';host.dataset.owner=actor;main.replaceChildren(host);main.scrollTop=0;
+ const live=()=>atmAttendanceAdminAllowed()&&String(me.uuid)===actor&&tab==='attendance'&&host.isConnected;
+ const q=s=>host.querySelector(s);let section='',period='day',person='all',date=atmActualToday(),request=0;
+ const people=()=>users.filter(u=>u.uuid&&u.role!=='admin'&&u.active!==false);
+ const pilot=u=>atmAttendanceIsDemo(u);
+ const dateLabel=d=>new Date(d+'T12:00:00Z').toLocaleDateString('es-SV',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ const headHTML=name=>'<div class="aa-heading"><button type="button" class="aa-back" data-aa="back" aria-label="Volver">‹</button><h1>'+esc(name)+'</h1></div>';
+ function menu(){
+  request++;section='';host.innerHTML='<div class="aa-screen">'+headHTML('Control de asistencia')+'<div class="aa-menu">'+ATM_AA_SECTIONS.map(([key,title,desc,icon])=>'<button type="button" data-aa-section="'+key+'">'+icon+'<span><strong>'+esc(title)+'</strong><small>'+esc(desc)+'</small></span><span class="aa-chevron">›</span></button>').join('')+'</div></div>';main.scrollTop=0;
+ }
+ function detail(key){
+  const info=ATM_AA_SECTIONS.find(s=>s[0]===key);if(!info)return;
+  request++;section=key;
+  if(key==='settings'){
+   host.innerHTML='<div class="aa-screen">'+headHTML(info[1])+'<div class="aa-card"><h2>Horario previsto del taller</h2><div class="aa-meta"><span>Marcación disponible</span><b>7:00 a. m.</b></div><div class="aa-meta"><span>Entrada establecida</span><b>8:00 a. m.</b></div><div class="aa-meta"><span>Salida opcional (lunes a viernes)</span><b>Desde las 5:00 p. m.</b></div><div class="aa-meta"><span>Salida opcional (sábado)</span><b>Desde las 12:00 m.</b></div><div class="aa-meta"><span>Cierre previsto</span><b>11:00 p. m.</b></div></div><p class="aa-note">Horario acordado para el futuro módulo. Actualmente solo está activa la marcación piloto de entrada de PRUEBA; las reglas de salida y la edición de horarios todavía no se han habilitado.</p></div>';main.scrollTop=0;return;
+  }
+  if(key==='hours'||key==='correction'){
+   const body=key==='hours'?'Las horas trabajadas requieren una entrada y una salida confirmadas. La marcación de salida aún no está habilitada. No se calcularán jornadas ni se supondrá una hora de salida.':'La corrección de marcaciones aún no está habilitada. Los registros originales se conservan sin modificaciones.';
+   host.innerHTML='<div class="aa-screen">'+headHTML(info[1])+'<div class="aa-card"><h2>Función pendiente</h2><p>'+esc(body)+'</p></div><button type="button" class="aa-query" data-aa-section="entries">Consultar entradas registradas</button></div>';main.scrollTop=0;return;
+  }
+  host.innerHTML='<div class="aa-screen">'+headHTML(info[1])+'<div class="aa-segments" aria-label="Período">'+[['day','Diario'],['week','Semanal'],['month','Mensual']].map(([k,n])=>'<button type="button" data-aa-period="'+k+'" aria-pressed="'+(period===k)+'" class="'+(period===k?'aa-selected':'')+'">'+n+'</button>').join('')+'</div>'+
+   '<label for="aa-person">Empleado</label><select id="aa-person"><option value="all">Todos los empleados</option>'+people().map(u=>'<option value="'+esc(u.uuid)+'">'+esc(u.name||u.username)+(pilot(u)?' (piloto)':' · no habilitado')+'</option>').join('')+'</select>'+
+   '<label for="aa-date">Fecha de referencia</label><input id="aa-date" type="date" max="'+atmActualToday()+'" value="'+esc(date)+'"><button type="button" class="aa-query" data-aa="query">Consultar registros</button>'+
+   '<p class="aa-note">Etapa piloto: únicamente PRUEBA registra entradas. Las demás cuentas no se consideran ausentes. La salida aún no está habilitada.</p><div class="aa-result" aria-live="polite"><p class="aa-empty">Elegí el período y consultá las marcaciones.</p></div></div>';
+  if(!people().some(u=>String(u.uuid)===person))person='all';
+  q('#aa-person').value=person;main.scrollTop=0;
+ }
+ function renderRows(result,range){
+  if(!Array.isArray(result?.rows))throw Error('Respuesta de asistencia no reconocida.');
+  const rows=result.rows.filter(r=>r?.arrived_at&&atmAALateMinutes(r.arrived_at)!==null&&r.work_day>=range.from&&r.work_day<=range.to);
+  const late=rows.filter(r=>atmAALateMinutes(r.arrived_at)>0),delay=late.reduce((t,r)=>t+atmAALateMinutes(r.arrived_at),0);
+  const head='<p class="aa-note">'+esc(dateLabel(range.from))+(range.to!==range.from?' — '+esc(dateLabel(range.to)):'')+'</p>';
+  if(!rows.length){q('.aa-result').innerHTML=head+'<p class="aa-empty">No hay marcaciones de entrada registradas en este período. Esto no equivale a una ausencia.</p>';return;}
+  q('.aa-result').innerHTML=head+'<div class="aa-summary"><div class="aa-stat"><b>'+rows.length+'</b><small>Entradas</small></div><div class="aa-stat"><b>'+late.length+'</b><small>Tardías</small></div><div class="aa-stat"><b>'+delay+'</b><small>Min. tarde</small></div></div>'+rows.map(r=>{
+   const diff=atmAALateMinutes(r.arrived_at),label=diff>0?diff+' min tarde':diff<0?Math.abs(diff)+' min antes':'A tiempo';
+   return '<div class="aa-card"><div class="aa-meta"><h2>'+esc(r.display_name||'PRUEBA')+'</h2><span class="aa-status '+(diff>0?'late':'')+'">'+esc(label)+'</span></div><p>'+esc(dateLabel(r.work_day))+'</p><div class="aa-meta"><span>Entrada</span><b>'+esc(atmEntryTime(r.arrived_at))+'</b></div><div class="aa-meta"><span>Salida</span><b>No habilitada</b></div><div class="aa-meta"><span>Marcación</span><b>'+esc(r.method==='pilot_pin'?'PIN de prueba':'Huella simulada')+'</b></div></div>';
+  }).join('')+'<p class="aa-note">Puntualidad calculada respecto a las 8:00 a. m., en minutos enteros del reloj local. No se estiman horas laborales ni ausencias.</p>';
+ }
+ function invalidate(){request++;const result=q('.aa-result'),b=q('[data-aa="query"]');if(result)result.innerHTML='<p class="aa-empty">Consultá los registros para este filtro.</p>';if(b){b.disabled=false;b.textContent='Consultar registros'}}
+ host.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b||!live())return;
+  if(b.dataset.aaSection){detail(b.dataset.aaSection);return}
+  if(b.dataset.aa==='back'){
+   if(section){menu();return}
+   request++;tab='calendar';thread=null;employee=null;ctx=null;draft='';render();showDialog({type:'accountmenu'});return;
+  }
+  if(b.dataset.aaPeriod){period=b.dataset.aaPeriod;host.querySelectorAll('[data-aa-period]').forEach(x=>{const active=x===b;x.classList.toggle('aa-selected',active);x.setAttribute('aria-pressed',String(active))});invalidate();return}
+  if(b.dataset.aa!=='query'||b.disabled)return;
+  person=q('#aa-person').value;date=q('#aa-date').value;const range=atmAARange(date,period);
+  if(!range){q('.aa-result').innerHTML='<p class="aa-error">Seleccioná una fecha válida, no posterior a hoy.</p>';return}
+  if(person!=='all'&&!people().some(u=>String(u.uuid)===person&&pilot(u))){q('.aa-result').innerHTML='<p class="aa-empty">La marcación aún no está habilitada para este empleado.</p>';return}
+  const id=++request;const target=q('.aa-result');b.disabled=true;b.textContent='Consultando…';target.innerHTML='<p class="aa-empty">Consultando marcaciones…</p>';
+  try{
+   if(!cloud.sb||!cloud.ready)throw Error('Esperá a que termine la sincronización.');
+   const {data,error}=await cloud.sb.rpc('atm_admin_attendance_report',{p_from:range.from,p_to:range.to,p_employee:person==='all'?null:person});
+   if(!live()||id!==request)return;
+   if(error){if(['PGRST202','42883'].includes(error.code))throw Error('La consulta de marcaciones todavía no está habilitada en el servidor.');throw Error(error.message||'No se pudieron consultar las marcaciones.')}
+   renderRows(data,range);
+  }catch(err){if(live()&&id===request)target.innerHTML='<p class="aa-error">'+esc(err.message)+'</p>'}
+  finally{if(live()&&id===request){b.disabled=false;b.textContent='Consultar registros'}}
+ });
+ host.addEventListener('change',e=>{if(!live())return;if(e.target.id==='aa-person'){person=e.target.value;invalidate()}if(e.target.id==='aa-date'){date=e.target.value;invalidate()}});
+ menu();
+}
+root.addEventListener('click',event=>{
+ const b=event.target.closest('[data-a="atm-attendance-admin"]');
+ if(!b)return;event.preventDefault();event.stopImmediatePropagation();
+ if(!atmAttendanceAdminAllowed())return;
+ closeDialog();tab='attendance';thread=null;employee=null;ctx=null;draft='';render();
+},true);
 
 function render(keepMainScroll=false){if(atmQrScreen&&(!me||String(me.uuid||me.id)!==atmQrScreen.dataset.owner||atmPortalUrl(atmQrScreen.dataset.portal)!==atmQrScreen.dataset.portalUrl))atmQrRemove();root.classList.toggle('is-admin',me?.role==='admin');root.classList.toggle('atm-has-invoices',!!atmInvoicePortalUrl());root.classList.toggle('atm-has-cards',!!atmCardsPortalUrl());head.innerHTML=atmHeaderBrandHTML()+
 
