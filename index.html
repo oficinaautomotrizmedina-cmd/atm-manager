@@ -793,6 +793,16 @@
 .atd-admin .an-custom input{width:85px}
 .atd-admin .an-error{font-size:12px;color:#d24b4b;margin:12px 0;white-space:pre-wrap}
 .atd-admin .an-pilot-note{font-size:11px;opacity:.75;margin-top:6px}
+.atd-admin .an-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:16px 0 8px}
+.atd-admin .an-edit,.atd-admin .an-delete{min-height:43px;border-radius:9px;background:transparent;color:inherit;border:1px solid #168564;font-size:13px;font-weight:650}
+.atd-admin .an-delete{border-color:#d24b4b;color:#d24b4b}
+.atd-admin .an-confirm{padding:14px;border:1px solid #d24b4b88;border-radius:10px;margin:12px 0}
+.atd-admin .an-confirm .an-delete{width:100%;background:#b93e3e;color:white}
+.atd-admin .an-custom{flex-wrap:wrap}
+.atd-admin .an-custom span{flex:1;min-width:100px}
+#atm-attendance-demo .atd-refresh{align-self:flex-end;background:transparent;border:0;color:#a5d3d8;font-size:12px;padding:7px 0}
+#atm-attendance-demo .atd-refresh:disabled{opacity:.5}
+
 
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><link href="./manifest.webmanifest" rel="manifest"/><meta content="#0e604d" name="theme-color"/></head><body><div id="app"><div class="header" id="head"></div><div class="content" id="main"></div><div class="nav" id="nav"></div><div id="atm-pull-refresh" class="atm-pull-indicator" role="status" aria-live="polite" aria-hidden="true"><span class="atm-pull-symbol">↓</span><span class="atm-pull-label">Deslizá para actualizar</span></div><div id="overlay"></div><div class="floattrash" id="trash">🗑</div><div class="toast" id="toast"></div></div>
 <script>
@@ -2516,7 +2526,7 @@ function atmAttendanceSync(force=false){
  ['1','2','3','4','5','6','7','8','9','','0','delete'].map(k=>k?'<button type="button" data-key="'+k+'"'+(k==='delete'?' aria-label="Borrar"':'')+'>'+(k==='delete'?'⌫':k)+'</button>':'<span></span>').join('')+'</div></section>'+
  '<section class="atd-page atd-admitted"><div class="atd-success-group"><svg class="atd-bigcheck" viewBox="0 0 240 240" fill="none"><circle class="atd-checkcircle" cx="120" cy="120" r="108" pathLength="100" stroke="#76ffd0" stroke-width="4.5" stroke-linecap="round" transform="rotate(-90 120 120)"/><path class="atd-checkpath" d="M62 121l38 38 78-83" stroke="#76ffd0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" pathLength="100"/></svg><div class="atd-welcome-message"><div class="atd-welcome-label">Bienvenido</div><div class="atd-username"></div></div><div class="atd-arrival-message"><div class="atd-arrival">Hora de ingreso</div><div class="atd-arrival-time"></div></div></div></section>'+
  '<section class="atd-page atd-empty"><div class="atd-empty-message"><svg viewBox="0 0 100 100" class="atd-bell" fill="none" stroke="#a5d3d8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 65c7-8 9-16 9-28a19 19 0 0 1 38 0c0 12 2 20 9 28H22ZM43 74a8 8 0 0 0 14 0M50 12V8"/></svg><div class="atd-empty-title">Sin notificaciones</div></div></section>'+
- '<section class="atd-page atd-notices"><div class="atd-notice-title">Notificaciones</div><div class="atd-notice-date"></div><div class="atd-notice-list"></div><div class="atd-error-text atd-notice-error" role="alert"></div><button type="button" class="atd-primary atd-continue" disabled>Continuar con mi agenda</button></section>'+
+ '<section class="atd-page atd-notices"><div class="atd-notice-title">Notificaciones</div><div class="atd-notice-date"></div><button type="button" class="atd-refresh">↻ Actualizar</button><div class="atd-notice-list"></div><div class="atd-error-text atd-notice-error" role="alert"></div><button type="button" class="atd-primary atd-continue" disabled>Continuar con mi agenda</button></section>'+
  '<section class="atd-page atd-loading"><div class="atd-loading-message" role="status">Cargando…</div><button type="button" class="atd-primary atd-retry" hidden>Reintentar</button></section>';
  atmAttendanceScreen=screen;document.body.appendChild(screen);root.inert=true;root.setAttribute('aria-hidden','true');
  const q=sel=>screen.querySelector(sel),scan=q('.atd-scan'),status=q('.atd-status'),copy=q('.atd-instruction'),percentLabel=q('.atd-percent'),go=q('.atd-continue');
@@ -2553,7 +2563,7 @@ function atmAttendanceSync(force=false){
   atmAttendanceRemove();tab='calendar';thread=null;employee=null;ctx=null;dialog=null;draft='';render();
  }
  function mergeRows(data){
-  const map=new Map(rows.map(n=>[n.id,n]));
+  const map=new Map(rows.filter(n=>isDone(n)).map(n=>[n.id,n]));
   for(const n of data.pending||[])map.set(n.id,n);
   if(data.notice)map.set(data.notice.id,data.notice);
   rows=[...map.values()];
@@ -2598,7 +2608,7 @@ function atmAttendanceSync(force=false){
   try{
    const data=await atmEntryRPC('continue');if(!live())return;sync(data);
    if(data.can_continue){screen.classList.add('atd-leaving');later(leave,900);return}
-   mergeRows(data);rows=rows.filter(n=>!isDone(n)||(data.pending||[]).some(x=>x.id===n.id));
+   rows=data.pending||[];
    showNotices();q('.atd-notice-error').textContent='Hay notificaciones pendientes. Revisalas antes de continuar.';
   }catch(e){
    if(!live())return;
@@ -2642,19 +2652,22 @@ function atmAttendanceSync(force=false){
  scan.addEventListener('pointermove',e=>{if(e.pointerId===pointer&&(!inside(e)||!(e.buttons&1)))cancel()},opts);
  scan.addEventListener('contextmenu',e=>e.preventDefault(),opts);
  window.addEventListener('blur',cancel,opts);
+ async function refreshNotices(){
+  if(!live()||busy||screen.dataset.page!=='notices'||screen.classList.contains('atd-leaving'))return;
+  setBusy(true);q('.atd-refresh').disabled=true;
+  try{
+   const data=await atmEntryRPC('state');if(!live())return;sync(data);rows=data.pending||[];
+   renderNotices();q('.atd-notice-error').textContent='';
+  }catch(e){if(live())q('.atd-notice-error').textContent=e.message}
+  finally{if(live()){q('.atd-refresh').disabled=false;setBusy(false);updateTimers()}}
+ }
+ q('.atd-refresh').addEventListener('click',refreshNotices,opts);
  let hiddenAt=0;
  document.addEventListener('visibilitychange',async()=>{
   if(document.hidden){hiddenAt=Date.now();cancel();return}
   updateTimers();
   if(!live()||busy||screen.dataset.page!=='notices'||!hiddenAt||Date.now()-hiddenAt<5000)return;
-  hiddenAt=0;setBusy(true);
-  try{
-   const data=await atmEntryRPC('state');if(!live())return;sync(data);
-   const pending=data.pending||[],ids=new Set(pending.map(n=>n.id));
-   rows=[...rows.filter(n=>isDone(n)&&!ids.has(n.id)),...pending];
-   renderNotices();
-  }catch(e){if(live())q('.atd-notice-error').textContent=e.message}
-  finally{if(live())setBusy(false)}
+  hiddenAt=0;await refreshNotices();
  },opts);
  q('.atd-keypad').addEventListener('click',async e=>{
   const b=e.target.closest('[data-key]');if(!b||busy||screen.dataset.page!=='pin'||!live())return;
@@ -2675,8 +2688,11 @@ function atmAttendanceSync(force=false){
   if(!b||!card||busy||!live()||screen.dataset.page!=='notices')return;
   const n=rows.find(x=>x.id===card.dataset.id);if(!n||isDone(n))return;
   setBusy(true);b.disabled=true;q('.atd-notice-error').textContent='';
-  try{const data=await atmEntryRPC(b.dataset.action,{id:n.id});if(!live())return;sync(data);mergeRows(data);renderNotices()}
-  catch(e){if(live()){q('.atd-notice-error').textContent=e.message;b.disabled=false}}
+  try{const data=await atmEntryRPC(b.dataset.action,{id:n.id,revision:Number(n.revision)||0});if(!live())return;sync(data);mergeRows(data);renderNotices()}
+  catch(e){if(live()){
+   try{const data=await atmEntryRPC('state');if(!live())return;sync(data);rows=data.pending||[];renderNotices()}catch(_){b.disabled=false}
+   if(live())q('.atd-notice-error').textContent=e.message;
+  }}
   finally{if(live()){setBusy(false);updateTimers()}}
  },opts);
  go.addEventListener('click',()=>{if(!go.disabled)continueAgenda()},opts);
@@ -2729,17 +2745,25 @@ function atmEntryAdminMount(){
   '<div class="an-error" role="alert"></div><div class="an-records">'+data.notices.filter(n=>filter==='all'||group(n)===filter).map(n=>'<button type="button" class="an-card" data-detail="'+esc(n.id)+'"><div class="an-row"><strong>'+esc(n.title)+'</strong><span class="an-status an-'+group(n)+'">'+esc(states[stateOf(n)]||n.state)+'</span></div><div class="an-meta"><span>'+esc(n.recipient||'PRUEBA')+'</span><span>'+(n.kind==='task'?Number(n.minutes)+' min':'Mensaje')+'</span></div>'+(group(n)==='running'?'<div class="an-bar"><i style="width:'+progress(n)+'%"></i></div>':'')+'</button>').join('')+'</div>';
   if(!q('.an-records').children.length)q('.an-records').innerHTML='<p>No hay notificaciones en esta categoría.</p>';
  }
- function renderCreate(){
-  view='create';requestId=null;requestFingerprint=null;
+ function renderCreate(n=null){
+  view=n?'edit':'create';requestId=null;requestFingerprint=null;host.dataset.edit=n?.id||'';
   const people=data.people;
-  host.innerHTML='<div class="an-section-title"><button type="button" class="an-back" data-action="list" aria-label="Volver">‹</button><h1>Nueva notificación</h1></div>'+
+  host.innerHTML='<div class="an-section-title"><button type="button" class="an-back" data-action="list" aria-label="Volver">‹</button><h1>'+(n?'Editar notificación':'Nueva notificación')+'</h1></div>'+
   '<label>Destinatarios</label><div class="an-people"><button type="button" class="an-person" disabled>Todos</button>'+people.map(p=>'<button type="button" class="an-person '+(p.enabled?'an-selected':'')+'" data-person="'+esc(p.id)+'" '+(p.enabled?'aria-pressed="true"':'disabled')+'>'+esc(p.enabled?'PRUEBA':p.name)+'</button>').join('')+'</div><div class="an-pilot-note">En esta etapa solo PRUEBA puede recibir notificaciones.</div>'+
-  '<label>Tipo de notificación</label><div class="an-types"><button type="button" class="an-type" data-kind="info"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 6 9 7 9-7"/></svg><strong>Mensaje</strong><small>Confirmación de lectura</small></button><button type="button" class="an-type an-selected" data-kind="task"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></svg><strong>Tarea</strong><small>Tiempo de cumplimiento</small></button></div>'+
+  '<label>Tipo de notificación</label><div class="an-types"><button type="button" class="an-type" data-kind="info"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 6 9 7 9-7"/></svg><strong>Sin tiempo</strong><small>Mensaje · confirmar lectura</small></button><button type="button" class="an-type an-selected" data-kind="task"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></svg><strong>Con tiempo</strong><small>Tarea · tiempo de cumplimiento</small></button></div>'+
   '<form class="an-form"><label for="an-title">Título</label><input id="an-title" name="title" maxlength="120" required><label for="an-message">Descripción</label><textarea id="an-message" name="message" maxlength="3000" rows="4" required></textarea>'+
-  '<div class="an-duration"><label>Tiempo de cumplimiento</label><div class="an-minutes">'+[10,20,30,60].map(m=>'<button type="button" class="an-minute '+(m===20?'an-selected':'')+'" data-min="'+m+'">'+m+' min</button>').join('')+'</div><div class="an-custom"><input type="number" name="minutes" min="1" max="1440" value="20"><span>minutos</span></div></div>'+
+  '<div class="an-duration"><label>Tiempo de cumplimiento</label><div class="an-minutes">'+[10,20,30,60].map(m=>'<button type="button" class="an-minute '+(m===20?'an-selected':'')+'" data-min="'+m+'">'+m+' min</button>').join('')+'</div><div class="an-custom"><input type="number" name="minutes" min="1" max="1440" value="20"><span>minutos · tiempo personalizado</span></div></div>'+
   '<label for="an-delivery">Entrega</label><select name="delivery" id="an-delivery"><option value="next">En el próximo ingreso</option><option value="scheduled">En el ingreso del día programado</option></select><input type="date" name="date" min="'+atmActualToday()+'" hidden style="margin-top:8px">'+
-  '<div class="an-error" role="alert"></div><button type="submit" class="an-primary">Enviar notificación</button></form>';
-  host.dataset.kind='task';host.dataset.recipient=people.find(p=>p.enabled)?.id||'';
+  '<div class="an-error" role="alert"></div><button type="submit" class="an-primary">'+(n?'Guardar cambios':'Enviar notificación')+'</button></form>';
+  host.dataset.kind=n?.kind||'task';host.dataset.recipient=n?.recipient_id||people.find(p=>p.enabled)?.id||'';
+  host.querySelectorAll('[data-person]').forEach(x=>{const on=host.dataset.recipient===x.dataset.person;x.classList.toggle('an-selected',on);x.setAttribute('aria-pressed',String(on))});
+  host.querySelectorAll('[data-kind]').forEach(x=>x.classList.toggle('an-selected',x.dataset.kind===host.dataset.kind));
+  q('.an-duration').hidden=host.dataset.kind!=='task';q('[name="minutes"]').disabled=host.dataset.kind!=='task';
+  if(n){
+   q('[name="title"]').value=n.title;q('[name="message"]').value=n.message;q('[name="minutes"]').value=n.minutes??20;
+   host.querySelectorAll('[data-min]').forEach(x=>x.classList.toggle('an-selected',Number(x.dataset.min)===Number(n.minutes)));
+   q('[name="delivery"]').value='scheduled';const date=q('[name="date"]');date.hidden=false;date.required=true;date.min=n.deliver_on<atmActualToday()?n.deliver_on:atmActualToday();date.value=n.deliver_on;
+  }
  }
  function detail(id){
   const n=data.notices.find(x=>x.id===id);if(!n)return;view='detail';
@@ -2748,7 +2772,7 @@ function atmEntryAdminMount(){
   host.innerHTML='<div class="an-section-title"><button type="button" class="an-back" data-action="list" aria-label="Volver">‹</button><h1>Seguimiento</h1></div><div class="an-card"><span class="an-'+group(n)+'">'+esc(states[st])+'</span><h2>'+esc(n.title)+'</h2><p>'+esc(n.message)+'</p><p>'+(n.kind==='task'?'Tiempo asignado: '+Number(n.minutes)+' minutos':'Confirmación de lectura')+'</p><p>Entrega: '+esc(n.deliver_on)+'</p><p>Enviada: '+esc(fmt(n.created_at))+'</p></div><h3>Control de cumplimiento</h3>'+
   '<div class="an-card"><div class="an-row"><strong>'+esc(n.recipient||'PRUEBA')+'</strong><span class="an-'+group(n)+'">'+esc(states[st])+'</span></div>'+
   (n.kind==='task'?'<div class="an-bar"><i style="width:'+p+'%"></i></div><div class="an-meta"><span>'+(st==='pending'?'Sin iniciar':st==='running'?'Tiempo restante: '+Math.max(0,Math.ceil((Date.parse(n.deadline)-now())/60000))+' min':st==='finished'?'Finalizada manualmente':'Tiempo cumplido')+'</span><span>'+p+'%</span></div><p>Inicio: '+esc(fmt(n.started_at))+'</p><p>Hora límite: '+esc(fmt(n.deadline))+'</p>'+(n.finished_at?'<p>Finalización: '+esc(fmt(n.finished_at))+'</p>':''):'<p>'+(n.read_at?'Lectura confirmada: '+esc(fmt(n.read_at)):'Lectura pendiente')+'</p>')+
-  '</div><button type="button" class="an-primary" data-action="list">Volver a notificaciones</button><button type="button" class="an-link" data-action="refresh">↻ Actualizar seguimiento</button><div class="an-error" role="alert"></div>';
+  '</div><div class="an-actions"><button type="button" class="an-edit" data-action="edit">Editar</button><button type="button" class="an-delete" data-action="delete">Eliminar</button></div><div class="an-confirm" hidden><strong>¿Eliminar esta notificación?</strong><p>Dejará de aparecer en PRUEBA y no bloqueará su agenda. Se conservará el registro interno de eliminación.</p><button type="button" class="an-delete" data-action="confirm-delete">Sí, eliminar</button><button type="button" class="an-link" data-action="cancel-delete">Cancelar</button></div><button type="button" class="an-primary" data-action="list">Volver a notificaciones</button><button type="button" class="an-link" data-action="refresh">↻ Actualizar seguimiento</button><div class="an-error" role="alert"></div>';
   host.dataset.detail=id;
  }
  async function refresh(returnDetail=false){
@@ -2769,6 +2793,17 @@ function atmEntryAdminMount(){
   if(b.dataset.action==='list'){filter='all';renderList();return}
   if(b.dataset.action==='create'){renderCreate();return}
   if(b.dataset.action==='refresh'){refresh(view==='detail');return}
+  if(b.dataset.action==='edit'){const n=data.notices.find(x=>x.id===host.dataset.detail);if(n)renderCreate(n);return}
+  if(b.dataset.action==='delete'){q('.an-confirm').hidden=false;return}
+  if(b.dataset.action==='cancel-delete'){q('.an-confirm').hidden=true;return}
+  if(b.dataset.action==='confirm-delete'){
+   const n=data.notices.find(x=>x.id===host.dataset.detail);if(!n)return;
+   busy=true;b.disabled=true;const error=q('.an-error');error.textContent='';
+   atmEntryRPC('admin_delete',{id:n.id,revision:Number(n.revision)||0,confirm:'ELIMINAR'}).then(result=>{
+    if(!live())return;if(!result.ok)throw new Error('Eliminación no confirmada.');
+    data.notices=data.notices.filter(x=>x.id!==n.id);filter='all';renderList();
+   }).catch(e=>{if(live())error.textContent=e.message}).finally(()=>{busy=false;if(b.isConnected)b.disabled=false});return;
+  }
   if(b.dataset.person&&!b.disabled){
    const selected=host.dataset.recipient!==b.dataset.person;host.dataset.recipient=selected?b.dataset.person:'';
    host.querySelectorAll('[data-person]').forEach(x=>{const on=host.dataset.recipient===x.dataset.person;x.classList.toggle('an-selected',on);x.setAttribute('aria-pressed',String(on))});return;
@@ -2783,19 +2818,19 @@ function atmEntryAdminMount(){
   if(busy||!live())return;
   const form=e.target,fd=new FormData(form),kind=host.dataset.kind,recipient=host.dataset.recipient;
   const title=String(fd.get('title')||'').trim(),message=String(fd.get('message')||'').trim(),minutes=Number(fd.get('minutes'));
-  const deliver_on=fd.get('delivery')==='scheduled'?String(fd.get('date')||''):atmActualToday();
+  const existing=data.notices.find(x=>x.id===host.dataset.edit),deliver_on=fd.get('delivery')==='scheduled'?String(fd.get('date')||''):atmActualToday();
   const error=q('.an-error');error.textContent='';
-  if(!recipient||!title||!message||(kind==='task'&&(!Number.isInteger(minutes)||minutes<1||minutes>1440))||!deliver_on||deliver_on<atmActualToday()){error.textContent='Revisá los destinatarios, el contenido, el tiempo y la fecha.';return}
+  if(!recipient||!title||!message||(kind==='task'&&(!Number.isInteger(minutes)||minutes<1||minutes>1440))||!deliver_on||(deliver_on<atmActualToday()&&deliver_on!==existing?.deliver_on)){error.textContent='Revisá los destinatarios, el contenido, el tiempo y la fecha.';return}
   const payload={recipient_id:recipient,title,message,kind,minutes:kind==='task'?minutes:null,deliver_on};
   const fp=JSON.stringify(payload);if(fp!==requestFingerprint){requestFingerprint=fp;requestId=crypto.randomUUID()}
-  busy=true;const submit=form.querySelector('[type="submit"]');submit.disabled=true;submit.textContent='Enviando…';
+  busy=true;const submit=form.querySelector('[type="submit"]');submit.disabled=true;submit.textContent=existing?'Guardando…':'Enviando…';
   try{
-   const result=await atmEntryRPC('admin_create',{...payload,request_id:requestId});if(!live())return;
+   const result=await atmEntryRPC(existing?'admin_update':'admin_create',existing?{...payload,id:existing.id,revision:Number(existing.revision)||0}:{...payload,request_id:requestId});if(!live())return;
    const n=result.notice;if(!result.ok||!n)throw new Error('Envío no confirmado.');
    const person=data.people.find(p=>p.id===recipient);
    data.notices=[{...n,recipient:person?.name||'PRUEBA'},...data.notices.filter(x=>x.id!==n.id)];filter='all';renderList();
   }catch(err){if(live())error.textContent=err.message}
-  finally{busy=false;if(submit.isConnected){submit.disabled=false;submit.textContent='Enviar notificación'}}
+  finally{busy=false;if(submit.isConnected){submit.disabled=false;submit.textContent=existing?'Guardar cambios':'Enviar notificación'}}
  });
  refresh();
 }
