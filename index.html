@@ -650,18 +650,20 @@
 #atm-attendance-demo .atd-clock{font-size:clamp(32px,8vw,48px);font-weight:750;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
 #atm-attendance-demo h1{font-size:clamp(25px,6vw,34px);line-height:1.15;margin:8px 0 0;color:#f1fdff;font-weight:760}
 #atm-attendance-demo .atd-copy{font-size:14px;line-height:1.5;color:#9dbcc6;margin:0;max-width:290px}
-#atm-attendance-demo .atd-scan{width:min(70vw,250px);aspect-ratio:1;display:grid;place-items:center;position:relative;isolation:isolate;background:transparent;border:0;padding:0;margin:12px auto;cursor:pointer;touch-action:manipulation;outline-offset:5px;border-radius:50%;-webkit-tap-highlight-color:transparent}
+#atm-attendance-demo .atd-scan{width:min(36vw,112px);aspect-ratio:1;display:grid;place-items:center;position:relative;isolation:isolate;background:transparent;border:0;padding:0;margin:12px auto;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;outline-offset:5px;border-radius:50%;-webkit-tap-highlight-color:transparent}
 #atm-attendance-demo .atd-scan:focus-visible,#atm-attendance-demo .atd-continue:focus-visible{outline:2px solid #80f4ff}
 #atm-attendance-demo .atd-scan:disabled{cursor:default;opacity:1}
 #atm-attendance-demo .atd-rings{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 8px #24d8fb44)}
-#atm-attendance-demo .atd-wave{position:absolute;inset:9%;border:1.5px solid #55eaff7a;border-radius:50%;z-index:-1;pointer-events:none;animation:atd-pulse 2.8s ease-out infinite}
-#atm-attendance-demo .atd-wave2{animation-delay:1.4s}
+#atm-attendance-demo .atd-wave{position:absolute;inset:9%;border:1.5px solid #55eaff7a;border-radius:50%;z-index:-1;pointer-events:none;opacity:0}
+#atm-attendance-demo[data-stage="scanning"] .atd-wave{animation:atd-pulse 1.3s ease-out infinite}
+#atm-attendance-demo[data-stage="scanning"] .atd-wave2{animation-delay:.65s}
 @keyframes atd-pulse{0%{transform:scale(.91);opacity:.65}100%{transform:scale(1.40);opacity:0}}
-#atm-attendance-demo .atd-orbit{transform-origin:120px 120px;animation:atd-orbit 10s linear infinite}
+#atm-attendance-demo .atd-orbit{transform-origin:120px 120px}
+#atm-attendance-demo[data-stage="scanning"] .atd-orbit{animation:atd-orbit 2.6s linear infinite}
 @keyframes atd-orbit{to{transform:rotate(360deg)}}
 #atm-attendance-demo .atd-progress{stroke-dasharray:100;stroke-dashoffset:100;transform-origin:120px 120px;transform:rotate(-90deg)}
 #atm-attendance-demo[data-stage="scanning"] .atd-progress.outer{animation:atd-load 2.6s linear forwards}
-#atm-attendance-demo[data-stage="scanning"] .atd-progress.inner{animation:atd-load 2.2s .25s ease-out forwards}
+#atm-attendance-demo[data-stage="scanning"] .atd-progress.inner{animation:atd-load 2.6s linear forwards}
 @keyframes atd-load{to{stroke-dashoffset:0}}
 #atm-attendance-demo .atd-finger{stroke:#77efff;filter:drop-shadow(0 0 7px #4bdeff80)}
 #atm-attendance-demo .atd-check{display:none}
@@ -673,8 +675,8 @@
 #atm-attendance-demo .atd-continue{background:linear-gradient(120deg,#67e8f9,#23bad5);color:#052530;border:0;border-radius:12px;width:min(100%,280px);min-height:48px;font-size:15px;font-weight:800;cursor:pointer}
 #atm-attendance-demo .atd-continue[hidden]{display:none}
 #atm-attendance-demo .atd-foot{font-size:11px;color:#76949e;line-height:1.4;max-width:280px}
-@media (max-height:650px){#atm-attendance-demo .atd-panel{gap:7px}#atm-attendance-demo .atd-scan{width:min(50vw,190px);margin:5px auto}#atm-attendance-demo h1{font-size:25px}}
-@media(prefers-reduced-motion:reduce){#atm-attendance-demo .atd-wave,#atm-attendance-demo .atd-orbit{animation:none}#atm-attendance-demo .atd-wave{opacity:.24}#atm-attendance-demo[data-stage="scanning"] .atd-progress{animation:none;stroke-dashoffset:0}}
+@media (max-height:650px){#atm-attendance-demo .atd-panel{gap:7px}#atm-attendance-demo .atd-scan{width:min(36vw,112px);margin:5px auto}#atm-attendance-demo h1{font-size:25px}}
+@media(prefers-reduced-motion:reduce){#atm-attendance-demo .atd-wave,#atm-attendance-demo .atd-orbit{animation:none}#atm-attendance-demo .atd-wave{opacity:.24}#atm-attendance-demo[data-stage="scanning"] .atd-wave,#atm-attendance-demo[data-stage="scanning"] .atd-orbit{animation:none}}
 
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><link href="./manifest.webmanifest" rel="manifest"/><meta content="#0e604d" name="theme-color"/></head><body><div id="app"><div class="header" id="head"></div><div class="content" id="main"></div><div class="nav" id="nav"></div><div id="atm-pull-refresh" class="atm-pull-indicator" role="status" aria-live="polite" aria-hidden="true"><span class="atm-pull-symbol">↓</span><span class="atm-pull-label">Deslizá para actualizar</span></div><div id="overlay"></div><div class="floattrash" id="trash">🗑</div><div class="toast" id="toast"></div></div>
 <script>
@@ -2347,7 +2349,7 @@ let atmAttendanceScreen=null,atmAttendanceTimer=null,atmAttendanceClock=null,atm
 function atmAttendanceIsDemo(account=me){
  return !!account?.uuid&&account.role==='employee'&&account.active!==false&&String(account.username||'').trim().toLowerCase()==='prueba';
 }
-function atmAttendanceKey(account=me){return 'atm_attendance_demo_v1:'+account.uuid+':'+atmActualToday();}
+function atmAttendanceKey(account=me){return 'atm_attendance_demo_v2:'+account.uuid+':'+atmActualToday();}
 function atmAttendanceMarked(){
  const key=atmAttendanceKey();
  if(atmAttendanceMemory.has(key))return true;
@@ -2357,7 +2359,7 @@ function atmAttendanceRemove(){
  if(!atmAttendanceScreen)return;
  clearTimeout(atmAttendanceTimer);clearInterval(atmAttendanceClock);
  atmAttendanceTimer=null;atmAttendanceClock=null;
- atmAttendanceScreen.remove();atmAttendanceScreen=null;
+ atmAttendanceScreen.atdAbort?.abort();atmAttendanceScreen.remove();atmAttendanceScreen=null;
  if(!atmQrScreen){root.inert=false;root.removeAttribute('aria-hidden')}
 }
 function atmAttendanceClockTick(){
@@ -2375,8 +2377,8 @@ function atmAttendanceSync(force=false){
  screen.id='atm-attendance-demo';screen.dataset.owner=String(me.uuid);screen.dataset.stage='ready';
  screen.setAttribute('aria-label','Marcación de entrada simulada');screen.setAttribute('role','dialog');screen.setAttribute('aria-modal','true');
  screen.innerHTML='<div class="atd-panel"><div class="atd-brand">ATM MANAGER</div><div class="atd-badge">Modo de prueba</div><div class="atd-date"></div><div class="atd-clock"></div>'+
- '<h1>Marcación de entrada</h1><p class="atd-copy">Tocá la huella para registrar tu llegada.</p>'+
- '<button type="button" class="atd-scan" aria-label="Simular marcación de entrada"><span class="atd-wave"></span><span class="atd-wave atd-wave2"></span><svg viewBox="0 0 240 240" class="atd-rings" aria-hidden="true" fill="none">'+
+ '<h1>Marcación de entrada</h1><p class="atd-copy">Mantené presionada la huella hasta completar la carga.</p>'+
+ '<button type="button" class="atd-scan" aria-label="Mantené presionada la huella para registrar la entrada"><span class="atd-wave"></span><span class="atd-wave atd-wave2"></span><svg viewBox="0 0 240 240" class="atd-rings" aria-hidden="true" fill="none">'+
  '<circle cx="120" cy="120" r="112" stroke="#174a58" stroke-width="1"/><circle cx="120" cy="120" r="98" stroke="#245a67" stroke-width="5" stroke-dasharray="13 7"/>'+
  '<circle class="atd-orbit" cx="120" cy="120" r="105" stroke="#65eaff" stroke-width="2.8" stroke-dasharray="54 110 17 479" stroke-linecap="round"/>'+
  '<circle cx="120" cy="120" r="84" stroke="#1b5d70" stroke-width="5" stroke-dasharray="3 5"/><circle cx="120" cy="120" r="74" stroke="#45cce125" stroke-width="1"/>'+
@@ -2389,18 +2391,63 @@ function atmAttendanceSync(force=false){
  atmAttendanceScreen=screen;document.body.appendChild(screen);
  root.inert=true;root.setAttribute('aria-hidden','true');atmAttendanceClockTick();atmAttendanceClock=setInterval(atmAttendanceClockTick,1000);
  const scan=screen.querySelector('.atd-scan'),go=screen.querySelector('.atd-continue'),status=screen.querySelector('.atd-status'),copy=screen.querySelector('.atd-copy');
- scan.addEventListener('click',()=>{
-  if(atmAttendanceScreen!==screen||!atmAttendanceIsDemo()||screen.dataset.stage!=='ready')return;
-  screen.dataset.stage='scanning';scan.disabled=true;status.textContent='Registrando entrada…';copy.textContent='Procesando marcación de prueba.';
-  atmAttendanceTimer=setTimeout(()=>{
-   if(atmAttendanceScreen!==screen||!atmAttendanceIsDemo()||screen.dataset.owner!==String(me.uuid))return;
-   const key=atmAttendanceKey();atmAttendanceMemory.add(key);
-   try{localStorage.setItem(key,new Date().toISOString())}catch(_){}
-   screen.dataset.stage='welcome';screen.querySelector('h1').textContent='¡Bienvenido, '+(me.name||'PRUEBA')+'!';
-   copy.textContent='Esta es tu calendarización para este día.';
-   status.textContent='Marcación de prueba completada';go.hidden=false;go.focus();
-  },2750);
- });
+ const controller=new AbortController();screen.atdAbort=controller;
+ const opts={signal:controller.signal};
+ const holdMs=2600;
+ let activePointer=null,startedAt=0,holdFrame=0;
+ function insideReader(event){
+  const rect=scan.getBoundingClientRect();
+  return Math.hypot(event.clientX-rect.left-rect.width/2,event.clientY-rect.top-rect.height/2)<=Math.min(rect.width,rect.height)/2;
+ }
+ function cancelHold(){
+  if(activePointer===null)return;
+  const pointer=activePointer;activePointer=null;
+  clearTimeout(atmAttendanceTimer);atmAttendanceTimer=null;
+  cancelAnimationFrame(holdFrame);holdFrame=0;
+  if(scan.hasPointerCapture(pointer))scan.releasePointerCapture(pointer);
+  if(atmAttendanceScreen!==screen||screen.dataset.stage!=='scanning')return;
+  screen.dataset.stage='ready';status.textContent='Listo para marcar';
+  copy.textContent='Mantené presionada la huella hasta completar la carga.';
+ }
+ function completeHold(){
+  if(activePointer===null||atmAttendanceScreen!==screen||!atmAttendanceIsDemo()||screen.dataset.owner!==String(me.uuid)||screen.dataset.stage!=='scanning'||document.hidden){cancelHold();return}
+  const remaining=holdMs-(performance.now()-startedAt);
+  if(remaining>0){atmAttendanceTimer=setTimeout(completeHold,remaining);return}
+  const pointer=activePointer;activePointer=null;
+  atmAttendanceTimer=null;cancelAnimationFrame(holdFrame);holdFrame=0;
+  screen.dataset.stage='welcome';
+  if(scan.hasPointerCapture(pointer))scan.releasePointerCapture(pointer);
+  scan.disabled=true;
+  const key=atmAttendanceKey();atmAttendanceMemory.add(key);
+  try{localStorage.setItem(key,new Date().toISOString())}catch(_){}
+  screen.querySelector('h1').textContent='¡Bienvenido, '+(me.name||'PRUEBA')+'!';
+  copy.textContent='Esta es tu calendarización para este día.';
+  status.textContent='Marcación de prueba completada';go.hidden=false;go.focus();
+ }
+ function updateHold(){
+  if(activePointer===null||screen.dataset.stage!=='scanning')return;
+  const percent=Math.min(99,Math.floor((performance.now()-startedAt)/holdMs*100));
+  status.textContent='Registrando entrada · '+percent+'%';
+  holdFrame=requestAnimationFrame(updateHold);
+ }
+ scan.addEventListener('pointerdown',event=>{
+  if(atmAttendanceScreen!==screen||!atmAttendanceIsDemo()||screen.dataset.stage!=='ready'||activePointer!==null||!event.isPrimary||event.button!==0||!insideReader(event))return;
+  event.preventDefault();
+  try{scan.setPointerCapture(event.pointerId)}catch(_){return}
+  activePointer=event.pointerId;startedAt=performance.now();
+  screen.dataset.stage='scanning';
+  status.textContent='Registrando entrada · 0%';copy.textContent='No retirés el dedo hasta completar la carga.';
+  atmAttendanceTimer=setTimeout(completeHold,holdMs);
+  holdFrame=requestAnimationFrame(updateHold);
+ },opts);
+ scan.addEventListener('pointermove',event=>{if(event.pointerId===activePointer&&(!insideReader(event)||!(event.buttons&1)))cancelHold()},opts);
+ for(const type of ['pointerup','pointercancel','lostpointercapture']){
+  scan.addEventListener(type,event=>{if(event.pointerId===activePointer)cancelHold()},opts);
+ }
+ scan.addEventListener('contextmenu',event=>event.preventDefault(),opts);
+ window.addEventListener('blur',cancelHold,opts);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelHold()},opts);
+ controller.signal.addEventListener('abort',()=>{cancelAnimationFrame(holdFrame);holdFrame=0;activePointer=null},{once:true});
  go.addEventListener('click',()=>{
   if(screen.dataset.stage!=='welcome'||atmAttendanceScreen!==screen)return;
   atmAttendanceRemove();tab='calendar';thread=null;employee=null;ctx=null;dialog=null;draft='';render();
