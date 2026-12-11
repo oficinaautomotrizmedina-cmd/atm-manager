@@ -653,30 +653,28 @@
 #atm-attendance-demo .atd-scan{width:min(36vw,112px);aspect-ratio:1;display:grid;place-items:center;position:relative;isolation:isolate;background:transparent;border:0;padding:0;margin:12px auto;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;outline-offset:5px;border-radius:50%;-webkit-tap-highlight-color:transparent}
 #atm-attendance-demo .atd-scan:focus-visible,#atm-attendance-demo .atd-continue:focus-visible{outline:2px solid #80f4ff}
 #atm-attendance-demo .atd-scan:disabled{cursor:default;opacity:1}
-#atm-attendance-demo .atd-rings{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 8px #24d8fb44)}
-#atm-attendance-demo .atd-wave{position:absolute;inset:9%;border:1.5px solid #55eaff7a;border-radius:50%;z-index:-1;pointer-events:none;opacity:0}
-#atm-attendance-demo[data-stage="scanning"] .atd-wave{animation:atd-pulse 1.3s ease-out infinite}
-#atm-attendance-demo[data-stage="scanning"] .atd-wave2{animation-delay:.65s}
-@keyframes atd-pulse{0%{transform:scale(.91);opacity:.65}100%{transform:scale(1.40);opacity:0}}
-#atm-attendance-demo .atd-orbit{transform-origin:120px 120px}
-#atm-attendance-demo[data-stage="scanning"] .atd-orbit{animation:atd-orbit 2.6s linear infinite}
-@keyframes atd-orbit{to{transform:rotate(360deg)}}
-#atm-attendance-demo .atd-progress{stroke-dasharray:100;stroke-dashoffset:100;transform-origin:120px 120px;transform:rotate(-90deg)}
-#atm-attendance-demo[data-stage="scanning"] .atd-progress.outer{animation:atd-load 2.6s linear forwards}
-#atm-attendance-demo[data-stage="scanning"] .atd-progress.inner{animation:atd-load 2.6s linear forwards}
-@keyframes atd-load{to{stroke-dashoffset:0}}
-#atm-attendance-demo .atd-finger{stroke:#77efff;filter:drop-shadow(0 0 7px #4bdeff80)}
+#atm-attendance-demo .atd-rings{width:100%;height:100%;overflow:visible;pointer-events:none}
+#atm-attendance-demo .atd-radar{transform-origin:120px 120px;filter:drop-shadow(0 0 5px #64edff85)}
+#atm-attendance-demo .atd-wave{position:absolute;inset:8%;border:1.5px solid #64edff;border-radius:50%;z-index:-1;pointer-events:none;opacity:0}
+#atm-attendance-demo[data-stage="scanning"] .atd-radar{animation:atd-beat .8s ease-in-out infinite}
+#atm-attendance-demo[data-stage="scanning"] .atd-wave{animation:atd-pulse 1.2s ease-out infinite}
+#atm-attendance-demo[data-stage="scanning"] .atd-wave2{animation-delay:.2s}
+#atm-attendance-demo[data-stage="scanning"] .atd-wave3{animation-delay:.4s}
+@keyframes atd-beat{0%,100%{transform:scale(1)}25%{transform:scale(1.065)}55%{transform:scale(1)}}
+@keyframes atd-pulse{0%{transform:scale(.98);opacity:.7}100%{transform:scale(1.30);opacity:0}}
+#atm-attendance-demo .atd-progress{stroke-dasharray:100;stroke-dashoffset:var(--atd-offset,100)}
+#atm-attendance-demo .atd-finger{stroke:#b0f8ff;filter:drop-shadow(0 0 5px #64edff)}
+#atm-attendance-demo .atd-percent{font-size:21px;font-weight:750;fill:#64edff;stroke:none;pointer-events:none;font-variant-numeric:tabular-nums}
 #atm-attendance-demo .atd-check{display:none}
-#atm-attendance-demo[data-stage="welcome"] .atd-finger{display:none}
+#atm-attendance-demo[data-stage="welcome"] .atd-finger,#atm-attendance-demo[data-stage="welcome"] .atd-percent{display:none}
 #atm-attendance-demo[data-stage="welcome"] .atd-check{display:block}
-#atm-attendance-demo[data-stage="welcome"] .atd-progress{stroke-dashoffset:0;stroke:#6cf3ce}
-#atm-attendance-demo[data-stage="welcome"] .atd-wave{border-color:#6cf3ce80;animation:none;opacity:.25}
+#atm-attendance-demo[data-stage="welcome"] .atd-progress{stroke-dashoffset:0}
 #atm-attendance-demo .atd-status{min-height:20px;color:#65e9f9;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
 #atm-attendance-demo .atd-continue{background:linear-gradient(120deg,#67e8f9,#23bad5);color:#052530;border:0;border-radius:12px;width:min(100%,280px);min-height:48px;font-size:15px;font-weight:800;cursor:pointer}
 #atm-attendance-demo .atd-continue[hidden]{display:none}
 #atm-attendance-demo .atd-foot{font-size:11px;color:#76949e;line-height:1.4;max-width:280px}
 @media (max-height:650px){#atm-attendance-demo .atd-panel{gap:7px}#atm-attendance-demo .atd-scan{width:min(36vw,112px);margin:5px auto}#atm-attendance-demo h1{font-size:25px}}
-@media(prefers-reduced-motion:reduce){#atm-attendance-demo .atd-wave,#atm-attendance-demo .atd-orbit{animation:none}#atm-attendance-demo .atd-wave{opacity:.24}#atm-attendance-demo[data-stage="scanning"] .atd-wave,#atm-attendance-demo[data-stage="scanning"] .atd-orbit{animation:none}}
+@media(prefers-reduced-motion:reduce){#atm-attendance-demo[data-stage="scanning"] .atd-wave,#atm-attendance-demo[data-stage="scanning"] .atd-radar{animation:none}}
 
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><link href="./manifest.webmanifest" rel="manifest"/><meta content="#0e604d" name="theme-color"/></head><body><div id="app"><div class="header" id="head"></div><div class="content" id="main"></div><div class="nav" id="nav"></div><div id="atm-pull-refresh" class="atm-pull-indicator" role="status" aria-live="polite" aria-hidden="true"><span class="atm-pull-symbol">↓</span><span class="atm-pull-label">Deslizá para actualizar</span></div><div id="overlay"></div><div class="floattrash" id="trash">🗑</div><div class="toast" id="toast"></div></div>
 <script>
@@ -2349,7 +2347,7 @@ let atmAttendanceScreen=null,atmAttendanceTimer=null,atmAttendanceClock=null,atm
 function atmAttendanceIsDemo(account=me){
  return !!account?.uuid&&account.role==='employee'&&account.active!==false&&String(account.username||'').trim().toLowerCase()==='prueba';
 }
-function atmAttendanceKey(account=me){return 'atm_attendance_demo_v2:'+account.uuid+':'+atmActualToday();}
+function atmAttendanceKey(account=me){return 'atm_attendance_demo_v3:'+account.uuid+':'+atmActualToday();}
 function atmAttendanceMarked(){
  const key=atmAttendanceKey();
  if(atmAttendanceMemory.has(key))return true;
@@ -2378,15 +2376,16 @@ function atmAttendanceSync(force=false){
  screen.setAttribute('aria-label','Marcación de entrada simulada');screen.setAttribute('role','dialog');screen.setAttribute('aria-modal','true');
  screen.innerHTML='<div class="atd-panel"><div class="atd-brand">ATM MANAGER</div><div class="atd-badge">Modo de prueba</div><div class="atd-date"></div><div class="atd-clock"></div>'+
  '<h1>Marcación de entrada</h1><p class="atd-copy">Mantené presionada la huella hasta completar la carga.</p>'+
- '<button type="button" class="atd-scan" aria-label="Mantené presionada la huella para registrar la entrada"><span class="atd-wave"></span><span class="atd-wave atd-wave2"></span><svg viewBox="0 0 240 240" class="atd-rings" aria-hidden="true" fill="none">'+
- '<circle cx="120" cy="120" r="112" stroke="#174a58" stroke-width="1"/><circle cx="120" cy="120" r="98" stroke="#245a67" stroke-width="5" stroke-dasharray="13 7"/>'+
- '<circle class="atd-orbit" cx="120" cy="120" r="105" stroke="#65eaff" stroke-width="2.8" stroke-dasharray="54 110 17 479" stroke-linecap="round"/>'+
- '<circle cx="120" cy="120" r="84" stroke="#1b5d70" stroke-width="5" stroke-dasharray="3 5"/><circle cx="120" cy="120" r="74" stroke="#45cce125" stroke-width="1"/>'+
- '<circle class="atd-progress outer" pathLength="100" cx="120" cy="120" r="98" stroke="#5aeeff" stroke-width="6" stroke-linecap="round"/>'+
- '<circle class="atd-progress inner" pathLength="100" cx="120" cy="120" r="84" stroke="#36c8ef" stroke-width="4" stroke-linecap="round"/>'+
- '<g class="atd-finger" transform="translate(72 67) scale(.96)" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round">'+
- '<path d="M8 48C8 23 24 9 50 9s42 14 42 39M17 63c0-10 1-22 5-29 6-11 16-17 28-17 19 0 33 14 33 35 0 13-2 21-5 31M27 78c3-10 3-19 3-29 0-14 8-23 20-23s20 9 20 23c0 18-2 32-8 46M38 90c5-14 5-31 5-41 0-5 3-9 7-9s7 4 7 9c0 20-2 31-7 45M8 57c0 12-1 18-3 25M91 56c0 10-1 17-3 24M28 91l-3 5M72 91l-4 8"/>'+
- '</g><g class="atd-check" stroke="#6cf3ce" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="m90 120 20 20 42-46"/></g></svg></button>'+
+ '<button type="button" class="atd-scan" aria-label="Mantené presionada la huella para registrar la entrada"><span class="atd-wave"></span><span class="atd-wave atd-wave2"></span><span class="atd-wave atd-wave3"></span><svg viewBox="0 0 240 240" class="atd-rings" aria-hidden="true" fill="none">'+
+ '<defs><mask id="atd-fill-mask" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="240" height="240"><circle class="atd-progress" cx="120" cy="120" r="100" fill="none" stroke="white" stroke-width="22" pathLength="100" transform="rotate(-90 120 120)"/></mask><linearGradient id="atd-light"><stop stop-color="#24bcd2"/><stop offset="1" stop-color="#a4faff"/></linearGradient></defs>'+
+ '<g class="atd-radar"><circle cx="120" cy="120" r="111" pathLength="100" fill="none" stroke="#5cb6c080" stroke-width="2" stroke-dasharray=".45 2.675"/>'+
+ '<circle cx="120" cy="120" r="100" fill="none" pathLength="100" stroke="#33565e" stroke-width="7" stroke-dasharray="4.3 1.95" transform="rotate(-90 120 120)"/>'+
+ '<g mask="url(#atd-fill-mask)"><circle class="atd-segments" cx="120" cy="120" r="100" fill="none" pathLength="100" stroke="url(#atd-light)" stroke-width="7" stroke-dasharray="4.3 1.95" transform="rotate(-90 120 120)"/></g>'+
+ '<circle cx="120" cy="120" r="86" fill="none" stroke="#33565e" stroke-width="1.5"/>'+
+ '<circle class="atd-progress atd-inner" cx="120" cy="120" r="86" fill="none" stroke="#9cffff" stroke-width="3" pathLength="100" transform="rotate(-90 120 120)"/></g>'+
+ '<g class="atd-finger" transform="translate(77 72) scale(1.30)" fill="none" stroke-width="2.4" stroke-linecap="round">'+
+ '<path d="M9 34V29a23 23 0 0 1 46 0v7M4 24a29 29 0 0 1 56 0M16 43c1-4 1-9 1-14a15 15 0 0 1 30 0v9c0 8-2 15-4 21M23 52c3-8 2-16 2-23a7 7 0 0 1 14 0v13c0 7-2 13-4 18M32 29v13c0 6-1 11-3 17M10 48l2-12M53 44l-2 9M20 13a22 22 0 0 1 25 0"/></g>'+
+ '<text class="atd-percent" x="120" y="183" text-anchor="middle">0%</text><g class="atd-check" stroke="#76ffd0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="m90 120 20 20 42-46"/></g></svg></button>'+
  '<div class="atd-status" aria-live="polite">Listo para marcar</div><button type="button" class="atd-continue" hidden>Continuar a mi agenda</button><div class="atd-foot">Simulación local · no lee huellas ni envía datos de asistencia a Supabase.</div></div>';
  atmAttendanceScreen=screen;document.body.appendChild(screen);
  root.inert=true;root.setAttribute('aria-hidden','true');atmAttendanceClockTick();atmAttendanceClock=setInterval(atmAttendanceClockTick,1000);
@@ -2394,6 +2393,12 @@ function atmAttendanceSync(force=false){
  const controller=new AbortController();screen.atdAbort=controller;
  const opts={signal:controller.signal};
  const holdMs=2600;
+ const percentLabel=screen.querySelector('.atd-percent');
+ function drawHold(progress){
+  const p=Math.max(0,Math.min(1,progress));
+  scan.style.setProperty('--atd-offset',String(100*(1-p)));
+  percentLabel.textContent=Math.floor(p*100)+'%';
+ }
  let activePointer=null,startedAt=0,holdFrame=0;
  function insideReader(event){
   const rect=scan.getBoundingClientRect();
@@ -2406,7 +2411,7 @@ function atmAttendanceSync(force=false){
   cancelAnimationFrame(holdFrame);holdFrame=0;
   if(scan.hasPointerCapture(pointer))scan.releasePointerCapture(pointer);
   if(atmAttendanceScreen!==screen||screen.dataset.stage!=='scanning')return;
-  screen.dataset.stage='ready';status.textContent='Listo para marcar';
+  screen.dataset.stage='ready';drawHold(0);status.textContent='Listo para marcar';
   copy.textContent='Mantené presionada la huella hasta completar la carga.';
  }
  function completeHold(){
@@ -2415,7 +2420,7 @@ function atmAttendanceSync(force=false){
   if(remaining>0){atmAttendanceTimer=setTimeout(completeHold,remaining);return}
   const pointer=activePointer;activePointer=null;
   atmAttendanceTimer=null;cancelAnimationFrame(holdFrame);holdFrame=0;
-  screen.dataset.stage='welcome';
+  drawHold(1);screen.dataset.stage='welcome';
   if(scan.hasPointerCapture(pointer))scan.releasePointerCapture(pointer);
   scan.disabled=true;
   const key=atmAttendanceKey();atmAttendanceMemory.add(key);
@@ -2426,8 +2431,7 @@ function atmAttendanceSync(force=false){
  }
  function updateHold(){
   if(activePointer===null||screen.dataset.stage!=='scanning')return;
-  const percent=Math.min(99,Math.floor((performance.now()-startedAt)/holdMs*100));
-  status.textContent='Registrando entrada · '+percent+'%';
+  drawHold(Math.min(.999,(performance.now()-startedAt)/holdMs));
   holdFrame=requestAnimationFrame(updateHold);
  }
  scan.addEventListener('pointerdown',event=>{
@@ -2435,8 +2439,8 @@ function atmAttendanceSync(force=false){
   event.preventDefault();
   try{scan.setPointerCapture(event.pointerId)}catch(_){return}
   activePointer=event.pointerId;startedAt=performance.now();
-  screen.dataset.stage='scanning';
-  status.textContent='Registrando entrada · 0%';copy.textContent='No retirés el dedo hasta completar la carga.';
+  drawHold(0);screen.dataset.stage='scanning';
+  status.textContent='Registrando entrada…';copy.textContent='No retirés el dedo hasta completar la carga.';
   atmAttendanceTimer=setTimeout(completeHold,holdMs);
   holdFrame=requestAnimationFrame(updateHold);
  },opts);
