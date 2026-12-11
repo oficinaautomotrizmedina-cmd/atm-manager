@@ -2642,7 +2642,20 @@ function atmAttendanceSync(force=false){
  scan.addEventListener('pointermove',e=>{if(e.pointerId===pointer&&(!inside(e)||!(e.buttons&1)))cancel()},opts);
  scan.addEventListener('contextmenu',e=>e.preventDefault(),opts);
  window.addEventListener('blur',cancel,opts);
- document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();else updateTimers()},opts);
+ let hiddenAt=0;
+ document.addEventListener('visibilitychange',async()=>{
+  if(document.hidden){hiddenAt=Date.now();cancel();return}
+  updateTimers();
+  if(!live()||busy||screen.dataset.page!=='notices'||!hiddenAt||Date.now()-hiddenAt<5000)return;
+  hiddenAt=0;setBusy(true);
+  try{
+   const data=await atmEntryRPC('state');if(!live())return;sync(data);
+   const pending=data.pending||[],ids=new Set(pending.map(n=>n.id));
+   rows=[...rows.filter(n=>isDone(n)&&!ids.has(n.id)),...pending];
+   renderNotices();
+  }catch(e){if(live())q('.atd-notice-error').textContent=e.message}
+  finally{if(live())setBusy(false)}
+ },opts);
  q('.atd-keypad').addEventListener('click',async e=>{
   const b=e.target.closest('[data-key]');if(!b||busy||screen.dataset.page!=='pin'||!live())return;
   q('.atd-pinerror').textContent='';
@@ -2760,7 +2773,7 @@ function atmEntryAdminMount(){
    const selected=host.dataset.recipient!==b.dataset.person;host.dataset.recipient=selected?b.dataset.person:'';
    host.querySelectorAll('[data-person]').forEach(x=>{const on=host.dataset.recipient===x.dataset.person;x.classList.toggle('an-selected',on);x.setAttribute('aria-pressed',String(on))});return;
   }
-  if(b.dataset.kind){host.dataset.kind=b.dataset.kind;host.querySelectorAll('[data-kind]').forEach(x=>x.classList.toggle('an-selected',x===b));q('.an-duration').hidden=b.dataset.kind!=='task';return}
+  if(b.dataset.kind){host.dataset.kind=b.dataset.kind;host.querySelectorAll('[data-kind]').forEach(x=>x.classList.toggle('an-selected',x===b));q('.an-duration').hidden=b.dataset.kind!=='task';q('[name="minutes"]').disabled=b.dataset.kind!=='task';return}
   if(b.dataset.min){q('[name="minutes"]').value=b.dataset.min;host.querySelectorAll('[data-min]').forEach(x=>x.classList.toggle('an-selected',x===b))}
  });
  host.addEventListener('change',e=>{if(e.target.name==='delivery'){const date=q('[name="date"]');date.hidden=e.target.value!=='scheduled';date.required=!date.hidden}});
