@@ -2656,7 +2656,7 @@ function atmAttendanceSync(force=false){
   if(!live()||busy||screen.dataset.page!=='notices'||screen.classList.contains('atd-leaving'))return;
   setBusy(true);q('.atd-refresh').disabled=true;
   try{
-   const data=await atmEntryRPC('state');if(!live())return;sync(data);mergeRows(data);
+   const data=await atmEntryRPC('state');if(!live())return;sync(data);rows=data.pending||[];
    renderNotices();q('.atd-notice-error').textContent='';
   }catch(e){if(live())q('.atd-notice-error').textContent=e.message}
   finally{if(live()){q('.atd-refresh').disabled=false;setBusy(false);updateTimers()}}
