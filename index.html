@@ -2576,6 +2576,8 @@ function atmAttendanceSync(force=false){
  const q=sel=>screen.querySelector(sel),scan=q('.atd-scan'),status=q('.atd-status'),copy=q('.atd-instruction'),percentLabel=q('.atd-percent'),go=q('.atd-continue');
  const controller=new AbortController();screen.atdAbort=controller;const opts={signal:controller.signal};
  let pointer=null,start=0,frame=0,taskTick=0,pin='',busy=false,failures=0,rows=[],arrival=null,serverAnchor=null;
+ // Temporary visual replay: once the daily arrival exists, a repeat must not rewrite it.
+ let replayExistingArrival=false;
  const live=()=>atmAttendanceScreen===screen&&atmAttendanceIsDemo()&&String(me.uuid)===actor&&!controller.signal.aborted;
  const later=(fn,ms)=>{clearTimeout(atmAttendanceTimer);atmAttendanceTimer=setTimeout(()=>{if(live())fn()},ms)};
  const nowServer=()=>serverAnchor?serverAnchor.ms+Math.max(0,performance.now()-serverAnchor.mono):Date.now();
@@ -2664,16 +2666,21 @@ function atmAttendanceSync(force=false){
   if(rows.length)fadeTo('notices',showNotices);
   else fadeTo('empty',()=>later(continueAgenda,2900));
  }
- function admitted(data){
+ function admitted(data,visualReplay=false){
   sync(data);rows=data.pending||[];
   q('.atd-username').textContent=atmEntryName();
-  atmEntryFormatClock(q('.atd-arrival-time'),arrival);
+  q('.atd-arrival').textContent=visualReplay?'Hora de ingreso de prueba':'Hora de ingreso';
+  atmEntryFormatClock(q('.atd-arrival-time'),visualReplay?nowServer():arrival);
   screen.dataset.stage='success';show('admitted');later(afterWelcome,4200);
  }
  async function submitScan(){
   if(!live()||busy)return;
   release();draw(1);scan.disabled=true;screen.dataset.stage='checking';setBusy(true);q('.atd-entry-error').textContent='';
   try{
+   if(replayExistingArrival&&dayKey===atmAttendanceKey()){
+    // Replay only the presentation. The confirmed first arrival stays unchanged.
+    admitted({arrival,pending:rows,failures},true);return;
+   }
    const data=await atmEntryRPC('scan');if(!live())return;sync(data);
    if(data.outcome==='accepted'){admitted(data);return}
    if(!['error','pin'].includes(data.outcome))throw new Error('Resultado no reconocido.');
@@ -2749,7 +2756,8 @@ function atmAttendanceSync(force=false){
     if(data.can_continue){leave();return}
     showNotices();return;
    }
-   if(failures>=3)showPin();else{show('entry');ready()}
+   replayExistingArrival=!!(force&&arrival&&dayKey===atmAttendanceKey());
+   if(!replayExistingArrival&&failures>=3)showPin();else{show('entry');ready()}
   }catch(e){if(live()){q('.atd-loading-message').textContent='No se pudo cargar la marcación. '+e.message;q('.atd-retry').hidden=false}}
   finally{if(live())setBusy(false)}
  }
@@ -5144,7 +5152,9 @@ async function cloudLogin(username,password){error='';busyStatus('Ingresando…'
 async function cloudAfterLogin(id){const {data,error:e}=await cloud.sb.from('atm_profiles').select('*').eq('user_id',id).maybeSingle();if(e||!data?.active)throw e||new Error('La cuenta no está activa');
  cloud.userIds.set(id,1);me={uuid:id,id:1,username:data.username,name:data.display_name,role:data.role,active:data.active,is_master:data.is_master};
  tab='calendar';day=initialWorkDay;week=initialWorkDay;filter='all';employee=null;thread=null;ctx=null;dialog=null;draft='';cloud.ready=false;loadUIReadState();cloud.retryPaused=false;cloud.expiring=false;
- atmAttendanceSync();
+ // TEMPORARY: show the scan on every authenticated session for PRUEBA only.
+ // Ordinary renders still use the daily in-memory guard, so the agenda stays unlocked.
+ atmAttendanceSync(atmAttendanceIsDemo());
  const recovered=await cloudLoad();
  if(!recovered)render();
  if(historyBooted)syncHistory(true);
