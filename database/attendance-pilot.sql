@@ -66,7 +66,7 @@ begin
  select * into prof from public.atm_profiles where user_id=actor and active=true;
  if not found then raise exception 'Cuenta inactiva' using errcode='42501'; end if;
  if p_action in ('admin_list','admin_create') then
-  if prof.role<>'admin' then raise exception 'Sin permiso' using errcode='42501'; end if;
+  if prof.role is distinct from 'admin' then raise exception 'Sin permiso' using errcode='42501'; end if;
   if p_action='admin_create' then
    target:=(p_payload->>'recipient_id')::uuid; rid:=(p_payload->>'request_id')::uuid;
    if target is null or rid is null then raise exception 'Destinatario o solicitud inválida'; end if;
@@ -95,7 +95,7 @@ begin
    order by x.created_at desc limit 500) q;
   return jsonb_build_object('server_now',t,'people',people_json,'notices',rows_json);
  end if;
- if prof.role<>'employee' or lower(btrim(prof.username))<>'prueba' then
+ if prof.role is distinct from 'employee' or lower(btrim(prof.username)) is distinct from 'prueba' then
   raise exception 'Piloto exclusivo de PRUEBA' using errcode='42501';
  end if;
  if p_action not in ('state','scan','pin','read','start','finish','continue') then raise exception 'Acción no admitida'; end if;
@@ -104,7 +104,7 @@ begin
   select * into a from atm_entry_private.arrivals where user_id=actor and work_day=d for update;
   if p_action='scan' then
    if a.failures>=3 then outcome:='pin';
-   elsif random()<case a.failures when 0 then 0.16 when 1 then 0.07 else 0.04 end then
+   elsif random() < (case a.failures when 0 then 0.16 when 1 then 0.07 else 0.04 end) then
     update atm_entry_private.arrivals set failures=failures+1 where user_id=actor and work_day=d returning * into a;
     outcome:=case when a.failures>=3 then 'pin' else 'error' end;
    else
