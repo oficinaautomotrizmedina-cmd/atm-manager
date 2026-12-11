@@ -640,41 +640,159 @@
 #app .atm-task-shell>.atm-general-reactivate{display:block;margin:0 12px 10px 39px;width:calc(100% - 51px);font-size:12px}
 #app .atm-task-shell>.atm-general-reactivate[hidden]{display:none!important}
 
-/* ATM · piloto visual de marcación (solo cuenta PRUEBA). */
-#atm-attendance-demo{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:auto;overscroll-behavior:contain;background:radial-gradient(ellipse at 50% 45%,#0d2c37 0%,#081923 45%,#060f18 100%);color:#eafaff;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-align:center;padding:calc(22px + env(safe-area-inset-top,0px)) 20px calc(22px + env(safe-area-inset-bottom,0px));box-sizing:border-box;isolation:isolate}
-#atm-attendance-demo::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(#39c8e009 1px,transparent 1px),linear-gradient(90deg,#39c8e009 1px,transparent 1px);background-size:42px 42px;mask-image:radial-gradient(ellipse,#000 20%,transparent 85%)}
-#atm-attendance-demo .atd-panel{width:min(100%,440px);min-width:0;display:flex;flex-direction:column;align-items:center;gap:12px}
-#atm-attendance-demo .atd-brand{font-size:13px;font-weight:800;letter-spacing:.19em;color:#91bfc8}
-#atm-attendance-demo .atd-badge{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#62e6f6;border:1px solid #2b6571;border-radius:999px;padding:6px 11px;background:#10313a}
-#atm-attendance-demo .atd-date{font-size:13px;color:#91bfc8;text-transform:capitalize}
-#atm-attendance-demo .atd-clock{font-size:clamp(32px,8vw,48px);font-weight:750;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
-#atm-attendance-demo h1{font-size:clamp(25px,6vw,34px);line-height:1.15;margin:8px 0 0;color:#f1fdff;font-weight:760}
-#atm-attendance-demo .atd-copy{font-size:14px;line-height:1.5;color:#9dbcc6;margin:0;max-width:290px}
-#atm-attendance-demo .atd-scan{width:min(36vw,112px);aspect-ratio:1;display:grid;place-items:center;position:relative;isolation:isolate;background:transparent;border:0;padding:0;margin:12px auto;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;outline-offset:5px;border-radius:50%;-webkit-tap-highlight-color:transparent}
-#atm-attendance-demo .atd-scan:focus-visible,#atm-attendance-demo .atd-continue:focus-visible{outline:2px solid #80f4ff}
+/* ATM · isolated attendance / entry notifications pilot. */
+#atm-attendance-demo{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:auto;overscroll-behavior:contain;background:radial-gradient(ellipse at 50% 55%,#153c40,#10191c 75%);color:#f1fdff;font-family:system-ui,-apple-system,sans-serif;text-align:center;padding:calc(28px + env(safe-area-inset-top,0px)) 18px calc(28px + env(safe-area-inset-bottom,0px));box-sizing:border-box;isolation:isolate}
+#atm-attendance-demo *{box-sizing:border-box}
+#atm-attendance-demo [hidden]{display:none!important}
+#atm-attendance-demo .atd-page{display:none;width:min(100%,440px);flex-direction:column;align-items:center;justify-content:center;flex-shrink:0}
+#atm-attendance-demo[data-page="entry"] .atd-entry,#atm-attendance-demo[data-page="pin"] .atd-pin,#atm-attendance-demo[data-page="admitted"] .atd-admitted,#atm-attendance-demo[data-page="empty"] .atd-empty,#atm-attendance-demo[data-page="notices"] .atd-notices,#atm-attendance-demo[data-page="loading"] .atd-loading{display:flex;animation:atd-fadein .9s ease both}
+#atm-attendance-demo.atd-leaving .atd-page{animation:atd-fadeout .9s ease forwards}
+@keyframes atd-fadein{from{opacity:0}to{opacity:1}}
+@keyframes atd-fadeout{to{opacity:0}}
+#atm-attendance-demo .atd-brand{font-size:25px;font-weight:800;letter-spacing:-.7px}
+#atm-attendance-demo .atd-subtitle{font-size:9px;color:#a5d3d8;letter-spacing:1.8px;margin-top:5px}
+#atm-attendance-demo .atd-greeting{font-size:25px;font-weight:700;margin-top:30px;letter-spacing:-.5px}
+#atm-attendance-demo .atd-date{font-size:13px;color:#a5d3d8;margin-top:10px;text-transform:capitalize}
+#atm-attendance-demo .atd-clock{font-size:46px;line-height:1.2;font-weight:750;letter-spacing:-2px;font-variant-numeric:tabular-nums;margin-top:4px}
+#atm-attendance-demo .atd-clock small{font-size:18px;letter-spacing:0}
+#atm-attendance-demo .atd-schedule{font-size:12px;color:#a5d3d8;margin-top:6px}
+#atm-attendance-demo button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#atm-attendance-demo button:focus-visible{outline:2px solid #80f4ff;outline-offset:4px}
+#atm-attendance-demo .atd-scan{width:min(36vw,112px);height:min(36vw,112px);position:relative;isolation:isolate;display:grid;place-items:center;background:transparent;border:0;border-radius:50%;padding:0;margin:28px auto 23px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;--atd-offset:100}
 #atm-attendance-demo .atd-scan:disabled{cursor:default;opacity:1}
 #atm-attendance-demo .atd-rings{width:100%;height:100%;overflow:visible;pointer-events:none}
 #atm-attendance-demo .atd-radar{transform-origin:120px 120px;filter:drop-shadow(0 0 5px #64edff85)}
-#atm-attendance-demo .atd-wave{position:absolute;inset:8%;border:1.5px solid #64edff;border-radius:50%;z-index:-1;pointer-events:none;opacity:0}
+#atm-attendance-demo .atd-progress{stroke-dasharray:100;stroke-dashoffset:var(--atd-offset,100)}
+#atm-attendance-demo .atd-breath{animation:atd-breath 5s ease-in-out infinite}
+#atm-attendance-demo .atd-finger{stroke:#b0f8ff;animation:atd-fingerlight 5s ease-in-out infinite}
+@keyframes atd-breath{0%,100%{opacity:.25}50%{opacity:.8}}
+@keyframes atd-fingerlight{0%,100%{opacity:.45;filter:drop-shadow(0 0 0 #64edff)}50%{opacity:1;filter:drop-shadow(0 0 6px #64edff)}}
+#atm-attendance-demo .atd-wave{position:absolute;inset:8%;border:1.5px solid #64edff;border-radius:50%;opacity:0;pointer-events:none;z-index:-1}
+#atm-attendance-demo:not([data-stage="ready"]) .atd-breath,#atm-attendance-demo:not([data-stage="ready"]) .atd-idle-inner{display:none}
+#atm-attendance-demo[data-stage="scanning"] .atd-finger,#atm-attendance-demo[data-stage="checking"] .atd-finger{animation:none;opacity:1;filter:drop-shadow(0 0 5px #64edff)}
 #atm-attendance-demo[data-stage="scanning"] .atd-radar{animation:atd-beat .8s ease-in-out infinite}
 #atm-attendance-demo[data-stage="scanning"] .atd-wave{animation:atd-pulse 1.2s ease-out infinite}
 #atm-attendance-demo[data-stage="scanning"] .atd-wave2{animation-delay:.2s}
 #atm-attendance-demo[data-stage="scanning"] .atd-wave3{animation-delay:.4s}
 @keyframes atd-beat{0%,100%{transform:scale(1)}25%{transform:scale(1.065)}55%{transform:scale(1)}}
-@keyframes atd-pulse{0%{transform:scale(.98);opacity:.7}100%{transform:scale(1.30);opacity:0}}
-#atm-attendance-demo .atd-progress{stroke-dasharray:100;stroke-dashoffset:var(--atd-offset,100)}
-#atm-attendance-demo .atd-finger{stroke:#b0f8ff;filter:drop-shadow(0 0 5px #64edff)}
-#atm-attendance-demo .atd-percent{font-size:21px;font-weight:750;fill:#64edff;stroke:none;pointer-events:none;font-variant-numeric:tabular-nums}
-#atm-attendance-demo .atd-check{display:none}
-#atm-attendance-demo[data-stage="welcome"] .atd-finger,#atm-attendance-demo[data-stage="welcome"] .atd-percent{display:none}
-#atm-attendance-demo[data-stage="welcome"] .atd-check{display:block}
-#atm-attendance-demo[data-stage="welcome"] .atd-progress{stroke-dashoffset:0}
-#atm-attendance-demo .atd-status{min-height:20px;color:#65e9f9;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
-#atm-attendance-demo .atd-continue{background:linear-gradient(120deg,#67e8f9,#23bad5);color:#052530;border:0;border-radius:12px;width:min(100%,280px);min-height:48px;font-size:15px;font-weight:800;cursor:pointer}
-#atm-attendance-demo .atd-continue[hidden]{display:none}
-#atm-attendance-demo .atd-foot{font-size:11px;color:#76949e;line-height:1.4;max-width:280px}
-@media (max-height:650px){#atm-attendance-demo .atd-panel{gap:7px}#atm-attendance-demo .atd-scan{width:min(36vw,112px);margin:5px auto}#atm-attendance-demo h1{font-size:25px}}
-@media(prefers-reduced-motion:reduce){#atm-attendance-demo[data-stage="scanning"] .atd-wave,#atm-attendance-demo[data-stage="scanning"] .atd-radar{animation:none}}
+@keyframes atd-pulse{0%{opacity:.7;transform:scale(.98)}100%{opacity:0;transform:scale(1.3)}}
+#atm-attendance-demo .atd-percent{display:none;font-size:21px;font-weight:750;fill:#64edff;stroke:none;pointer-events:none;font-variant-numeric:tabular-nums}
+#atm-attendance-demo .atd-cross{display:none}
+#atm-attendance-demo[data-stage="scanning"] .atd-percent,#atm-attendance-demo[data-stage="checking"] .atd-percent{display:block}
+#atm-attendance-demo[data-stage="error"] .atd-finger{display:none}
+#atm-attendance-demo[data-stage="error"] .atd-cross{display:block}
+#atm-attendance-demo[data-stage="error"] .atd-segments,#atm-attendance-demo[data-stage="error"] .atd-inner{stroke:#ff777d}
+#atm-attendance-demo[data-stage="error"] .atd-radar{filter:drop-shadow(0 0 6px #ff777d80)}
+#atm-attendance-demo .atd-status{font-size:19px;font-weight:700;min-height:24px;color:#f1fdff}
+#atm-attendance-demo .atd-instruction{font-size:12px;color:#a5d3d8;margin-top:9px;min-height:18px;line-height:1.5}
+#atm-attendance-demo[data-stage="error"] .atd-status{color:#ff858a}
+#atm-attendance-demo .atd-lock{width:55px;height:55px;margin:10px auto 15px}
+#atm-attendance-demo .atd-pin-title{font-size:24px;font-weight:750}
+#atm-attendance-demo .atd-dots{display:flex;gap:19px;margin:20px auto 5px}
+#atm-attendance-demo .atd-dots i{width:13px;height:13px;border:1.5px solid #64edff;border-radius:50%}
+#atm-attendance-demo .atd-dots i.filled{background:#64edff;box-shadow:0 0 8px #64edff80}
+#atm-attendance-demo .atd-pinerror{font-size:12px;color:#ff858a;min-height:23px}
+#atm-attendance-demo .atd-keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:220px;max-width:100%}
+#atm-attendance-demo .atd-keypad button{height:51px;border-radius:12px;border:1px solid #32585e;color:#edfaff;background:#ffffff06;font:600 24px system-ui}
+#atm-attendance-demo .atd-keypad button:active{background:#64edff30}
+#atm-attendance-demo .atd-keypad button:disabled{opacity:.5}
+#atm-attendance-demo[data-page="admitted"] .atd-admitted{animation:none}
+#atm-attendance-demo .atd-success-group{display:flex;flex-direction:column;align-items:center;width:100%}
+#atm-attendance-demo .atd-bigcheck{width:210px;height:210px;max-width:75%;filter:drop-shadow(0 0 12px #76ffd045)}
+#atm-attendance-demo .atd-checkpath,#atm-attendance-demo .atd-checkcircle{stroke-dasharray:100;stroke-dashoffset:100}
+#atm-attendance-demo[data-page="admitted"] .atd-checkpath{animation:atd-draw .65s cubic-bezier(.2,.6,.3,1) forwards}
+#atm-attendance-demo[data-page="admitted"] .atd-checkcircle{animation:atd-draw .95s ease-in-out forwards}
+@keyframes atd-draw{to{stroke-dashoffset:0}}
+#atm-attendance-demo[data-page="admitted"] .atd-bigcheck{animation:atd-shiftup 1.1s .95s ease both}
+@keyframes atd-shiftup{from{transform:translateY(73px)}to{transform:translateY(0)}}
+#atm-attendance-demo .atd-welcome-message,#atm-attendance-demo .atd-arrival-message{opacity:0}
+#atm-attendance-demo[data-page="admitted"] .atd-welcome-message{animation:atd-rise 1s .95s cubic-bezier(.2,.65,.25,1) forwards}
+#atm-attendance-demo[data-page="admitted"] .atd-arrival-message{animation:atd-rise 1s 1.2s cubic-bezier(.2,.65,.25,1) forwards}
+@keyframes atd-rise{from{opacity:0;transform:translateY(36px)}to{opacity:1;transform:translateY(0)}}
+#atm-attendance-demo .atd-welcome-label{font-size:27px;font-weight:400;color:#c3dcdf;margin-top:22px}
+#atm-attendance-demo .atd-username{font-size:clamp(36px,13vw,54px);font-weight:800;letter-spacing:-2px;line-height:1.15;margin-top:4px;overflow-wrap:anywhere}
+#atm-attendance-demo .atd-arrival{font-size:14px;color:#a5d3d8;margin-top:24px}
+#atm-attendance-demo .atd-arrival-time{font-size:34px;font-weight:650;color:#76ffd0;margin-top:5px}
+#atm-attendance-demo .atd-arrival-time small{font-size:17px;font-weight:500}
+#atm-attendance-demo .atd-empty-message{display:flex;flex-direction:column;align-items:center;gap:20px;animation:atd-rise .9s ease both}
+#atm-attendance-demo .atd-bell{width:78px;height:78px;opacity:.85}
+#atm-attendance-demo .atd-empty-title{font-size:27px;font-weight:600;letter-spacing:-.6px}
+#atm-attendance-demo[data-page="notices"]{justify-content:flex-start}
+#atm-attendance-demo .atd-notices{align-items:stretch;text-align:left;padding-top:14px}
+#atm-attendance-demo .atd-notice-title{font-size:29px;font-weight:750;letter-spacing:-.6px}
+#atm-attendance-demo .atd-notice-date{font-size:12px;color:#a5d3d8;margin-top:7px;text-transform:capitalize}
+#atm-attendance-demo .atd-notice-list{display:flex;flex-direction:column;gap:16px;margin:24px 0 20px}
+#atm-attendance-demo .atd-notice{background:#ffffff05;border:1px solid #36575e;border-radius:12px;padding:16px;overflow-wrap:anywhere}
+#atm-attendance-demo .atd-sender{display:flex;justify-content:space-between;gap:6px;font-size:13px}
+#atm-attendance-demo .atd-sender span{font-size:10px;color:#a5d3d8}
+#atm-attendance-demo .atd-type{color:#64edff;font-size:10px;font-weight:750;letter-spacing:1.3px;text-transform:uppercase;margin-top:20px}
+#atm-attendance-demo .atd-notice h2{font-size:18px;letter-spacing:-.3px;margin:10px 0;color:#f1fdff}
+#atm-attendance-demo .atd-notice p{color:#d7e9ec;font-size:13px;line-height:1.65;margin:12px 0;white-space:pre-wrap}
+#atm-attendance-demo .atd-allocation{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 0;margin:13px 0 4px;border-top:1px solid #36575e;font-size:12px;color:#a5d3d8}
+#atm-attendance-demo .atd-allocation strong{font-size:14px;color:#f1fdff}
+#atm-attendance-demo .atd-primary{width:100%;min-height:44px;border:0;border-radius:9px;background:#64edff;color:#09252c;font-weight:750;font-size:13px;padding:10px 8px}
+#atm-attendance-demo .atd-primary:disabled{background:#29434a;color:#77949a;cursor:default}
+#atm-attendance-demo .atd-running{padding:15px 0 8px}
+#atm-attendance-demo .atd-timer-label{text-align:center;font-size:11px;color:#a5d3d8}
+#atm-attendance-demo .atd-timer{text-align:center;font-size:44px;font-weight:750;letter-spacing:-1.6px;font-variant-numeric:tabular-nums;margin:6px 0 18px;color:#f1fdff}
+#atm-attendance-demo .atd-track{height:9px;border-radius:20px;background:#2b444a;overflow:hidden}
+#atm-attendance-demo .atd-fill{width:0;height:100%;background:linear-gradient(90deg,#24bcd2,#a4faff);border-radius:20px;transition:width .15s linear}
+#atm-attendance-demo .atd-progress-label{display:flex;justify-content:space-between;font-size:11px;color:#a5d3d8;margin-top:9px}
+#atm-attendance-demo .atd-taskpercent{color:#64edff;font-weight:700}
+#atm-attendance-demo .atd-finish{width:100%;border:1px solid #47796f;border-radius:9px;background:#76ffd00a;color:#76ffd0;padding:12px 8px;font-weight:650;font-size:12px;margin-top:12px}
+#atm-attendance-demo .atd-completed{display:flex;justify-content:center;color:#76ffd0;gap:9px;font-size:13px;font-weight:700;background:#76ffd00d;border:1px solid #76ffd033;border-radius:9px;padding:13px 8px;margin-top:14px}
+#atm-attendance-demo .atd-notice[data-state="finished"] .atd-fill,#atm-attendance-demo .atd-notice[data-state="expired"] .atd-fill{background:#76ffd0}
+#atm-attendance-demo .atd-read{background:transparent;color:#64edff;border:0;padding:5px 0;font-size:12px;font-weight:650}
+#atm-attendance-demo .atd-read:disabled{color:#76ffd0;cursor:default}
+#atm-attendance-demo .atd-continue{min-height:47px;margin-top:8px}
+#atm-attendance-demo .atd-error-text{color:#ff858a;font-size:12px;line-height:1.5;margin:9px 0;overflow-wrap:anywhere}
+#atm-attendance-demo .atd-loading .atd-primary{max-width:260px;margin-top:20px}
+@media(max-height:600px){#atm-attendance-demo{justify-content:flex-start}#atm-attendance-demo .atd-greeting{margin-top:16px}#atm-attendance-demo .atd-scan{margin:16px auto}#atm-attendance-demo .atd-bigcheck{width:170px;height:170px}}
+@media(prefers-reduced-motion:reduce){#atm-attendance-demo *{animation:none!important}#atm-attendance-demo .atd-checkpath,#atm-attendance-demo .atd-checkcircle{stroke-dashoffset:0}#atm-attendance-demo .atd-welcome-message,#atm-attendance-demo .atd-arrival-message{opacity:1}}
+/* Admin area stays inside the normal app shell, with its native bottom navigation. */
+.atd-admin{padding:16px 14px 24px;color:inherit;max-width:720px;margin:0 auto}
+.atd-admin *{box-sizing:border-box}
+.atd-admin [hidden]{display:none!important}
+.atd-admin button{font-family:inherit;cursor:pointer}
+.atd-admin h1{font-size:23px;letter-spacing:-.7px;margin:0;color:inherit}
+.atd-admin h2{font-size:19px;margin:5px 0 8px;color:inherit}
+.atd-admin h3{font-size:14px;margin:24px 0 12px}
+.atd-admin p{font-size:12px;line-height:1.6;opacity:.8;margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.atd-admin .an-heading,.atd-admin .an-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.atd-admin .an-add{border:0;border-radius:10px;width:40px;height:40px;background:#196e57;color:white;font-size:27px;flex-shrink:0}
+.atd-admin .an-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:20px 0}
+.atd-admin .an-stats button,.atd-admin .an-card,.atd-admin .an-person,.atd-admin .an-type,.atd-admin .an-minute{background:var(--card,#ffffff0a);color:inherit;border:1px solid #8fa8a655;border-radius:10px}
+.atd-admin .an-stats button{padding:12px 4px;min-width:0}
+.atd-admin .an-stats strong{display:block;font-size:25px;font-weight:750}
+.atd-admin .an-stats small{display:block;font-size:10px;margin-top:4px;opacity:.8}
+.atd-admin .an-pending{color:#b77b20}.atd-admin .an-running{color:#098ba2}.atd-admin .an-done{color:#168564}
+.atd-admin .an-primary{background:#168564;color:#f3fffa;border:0;border-radius:9px;width:100%;min-height:45px;font-size:13px;font-weight:700;margin:8px 0;padding:10px}
+.atd-admin .an-primary:disabled{opacity:.5;cursor:default}
+.atd-admin .an-list-heading{display:flex;justify-content:space-between;align-items:center;margin:24px 0 12px;font-size:13px}
+.atd-admin .an-link{background:transparent;border:0;color:#168564;font-size:12px;padding:8px}
+.atd-admin .an-card{width:100%;text-align:left;padding:13px;margin-bottom:9px;overflow-wrap:anywhere}
+.atd-admin .an-meta{font-size:11px;opacity:.8;display:flex;justify-content:space-between;gap:10px;margin-top:9px}
+.atd-admin .an-status{font-size:10px;white-space:nowrap}
+.atd-admin .an-bar{height:5px;background:#8fa8a655;border-radius:10px;overflow:hidden;margin-top:11px}
+.atd-admin .an-bar i{display:block;background:#18a4b8;height:100%;border-radius:10px}
+.atd-admin .an-back{border:0;background:transparent;color:inherit;font-size:32px;padding:0 9px 0 0;line-height:1}
+.atd-admin .an-section-title{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.atd-admin label{display:block;font-size:12px;font-weight:650;margin:17px 0 9px}
+.atd-admin .an-people,.atd-admin .an-minutes{display:flex;flex-wrap:wrap;gap:7px}
+.atd-admin .an-person,.atd-admin .an-minute{padding:9px 12px;font-size:12px}
+.atd-admin .an-person:disabled{opacity:.4;cursor:default}
+.atd-admin .an-selected{border-color:#168564!important;background:#16856422!important;color:inherit!important;box-shadow:inset 0 0 0 1px #168564}
+.atd-admin .an-types{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.atd-admin .an-type{padding:14px 5px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.atd-admin .an-type svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6}
+.atd-admin .an-type strong{font-size:13px}.atd-admin .an-type small{font-size:10px;opacity:.8}
+.atd-admin input,.atd-admin textarea,.atd-admin select{display:block;width:100%;background:var(--card,#ffffff0a);color:inherit;border:1px solid #8fa8a677;border-radius:8px;padding:11px;font:13px system-ui;outline:none}
+.atd-admin select option{color:#162926;background:white}
+.atd-admin textarea{resize:vertical;line-height:1.6}
+.atd-admin .an-custom{display:flex;gap:10px;align-items:center;margin-top:9px;font-size:12px}
+.atd-admin .an-custom input{width:85px}
+.atd-admin .an-error{font-size:12px;color:#d24b4b;margin:12px 0;white-space:pre-wrap}
+.atd-admin .an-pilot-note{font-size:11px;opacity:.75;margin-top:6px}
 
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><link href="./manifest.webmanifest" rel="manifest"/><meta content="#0e604d" name="theme-color"/></head><body><div id="app"><div class="header" id="head"></div><div class="content" id="main"></div><div class="nav" id="nav"></div><div id="atm-pull-refresh" class="atm-pull-indicator" role="status" aria-live="polite" aria-hidden="true"><span class="atm-pull-symbol">↓</span><span class="atm-pull-label">Deslizá para actualizar</span></div><div id="overlay"></div><div class="floattrash" id="trash">🗑</div><div class="toast" id="toast"></div></div>
 <script>
@@ -1778,7 +1896,7 @@ if(atmTaskDialogType(dialog.type)){
  (me?.uuid&&atmReadDeniedNotices(me.uuid)?.length?'<button class="opt" data-a="atm-denied-open"><span class="ico">📥</span><span><strong>Avisos no entregados ('+atmReadDeniedNotices(me.uuid).length+')</strong><small>Respaldados en este teléfono · revisar y exportar</small></span></button>':'')+
  (me?.role==='admin'&&atmReadHeldCopies(me.uuid)?.length?'<button class="opt" data-a="atm-held-copies-open"><span class="ico">📖</span><span><strong>Copias de bitácoras resguardadas ('+atmReadHeldCopies(me.uuid).length+')</strong><small>Solo en este dispositivo · exportar respaldo</small></span></button>':'')+
  (me?.role==='admin'?'<button class="opt" data-a="openusers"><span class="ico">👤</span><span><strong>Usuarios</strong></span></button><button class="opt" data-a="atm-cleanup-open"><span class="ico">🧹</span><span><strong>Limpiar historial</strong><small>Seleccionar fechas y consultar registros</small></span></button>':'')+
- (atmAttendanceIsDemo()?'<button class="opt" data-a="atm-attendance-replay"><span class="ico">◎</span><span><strong>Repetir marcación de prueba</strong><small>Simulación local, sin enviar datos</small></span></button>':'')+
+ (atmAttendanceIsDemo()?'<button class="opt" data-a="atm-attendance-replay"><span class="ico">◎</span><span><strong>Repetir marcación de prueba</strong><small>Repetir la animación de ingreso</small></span></button>':'')+
  '<button class="opt atm-menu-logout" data-a="logout"><span class="ico">↪</span><span><strong>Cerrar sesión</strong></span></button>';
 }
 else if(dialog.type==='atm-denied-notices'){
@@ -2267,7 +2385,7 @@ window.addEventListener('popstate',e=>{
  if(!previous||stale){const current=snapshotState();history.pushState(current,'');lastHistoryJSON=JSON.stringify(current);}
 });
 
-function drawMain(keep=false){let scroll=keep?main.scrollTop:0;
+function drawMain(keep=false){if(tab==='entry-notices'&&me?.role!=='admin')tab='calendar';if(tab==='entry-notices'&&me?.role==='admin'&&cloud.ready){head.style.display='flex';atmEntryAdminMount();return}let scroll=keep?main.scrollTop:0;
 const oldChat=keep?main.querySelector('#messages'):null;
 const lastChatScroll=oldChat?.scrollTop??null;
 const wasAtChatBottom=!!oldChat&&oldChat.scrollHeight-oldChat.clientHeight-oldChat.scrollTop<90;
@@ -2308,7 +2426,7 @@ const ATM_NAV_RECORDS='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y
 const ATM_HEADER_LOGS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v14H7a3 3 0 0 0-3-3V4Zm16 0h-6a3 3 0 0 0-3 3v14h6a3 3 0 0 1 3-3V4Z"/></svg>';
 function atmNavTabs(){
  if(!me)return [];
- return me.role==='admin'?[['calendar','Calendario',ATM_NAV_CALENDAR],['tasks','Tareas',ATM_NAV_TASKS],['chat','Chat',ATM_NAV_CHAT]]:
+ return me.role==='admin'?[['calendar','Calendario',ATM_NAV_CALENDAR],['tasks','Tareas',ATM_NAV_TASKS],['chat','Chat',ATM_NAV_CHAT],['entry-notices','Notificaciones','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>']]:
   [['calendar','Calendario',ATM_NAV_CALENDAR],['chat','IA Chat',ATM_NAV_CHAT],['records','Registros',ATM_NAV_RECORDS]];
 }
 function atmHeaderActionsHTML(chatDetail=false){
@@ -2338,20 +2456,33 @@ function atmRenderBottomNavigation(){
   '<button type="button" data-tab="'+key+'" class="'+(key===tab||(key==='records'&&tab==='logs'&&!admin)?'active':'')+'">'+
   '<span class="symbol">'+symbol+'</span><span class="atm-nav-label">'+esc(title)+'</span>'+
   (key==='chat'&&chatCount?'<span class="nav-unread">'+chatCount+'</span>':
-   key==='calendar'&&calendarCount?'<span class="nav-unread">'+calendarCount+'</span>':'')+
+   key==='calendar'&&calendarCount?'<span class="nav-unread">'+calendarCount+'</span>':key==='entry-notices'&&atmEntryAdminPending?'<span class="nav-unread">'+atmEntryAdminPending+'</span>':'')+
   '</button>').join('');
 }
 
-/* Piloto aislado. No es biometría ni un control de asistencia certificado. */
+/* Pilot only: simulated touch gesture, NOT biometric identity verification. */
 let atmAttendanceScreen=null,atmAttendanceTimer=null,atmAttendanceClock=null,atmAttendanceMemory=new Set();
+let atmEntryAdminPending=0;
+const atmEntryTZ='America/El_Salvador';
 function atmAttendanceIsDemo(account=me){
  return !!account?.uuid&&account.role==='employee'&&account.active!==false&&String(account.username||'').trim().toLowerCase()==='prueba';
 }
-function atmAttendanceKey(account=me){return 'atm_attendance_demo_v3:'+account.uuid+':'+atmActualToday();}
-function atmAttendanceMarked(){
- const key=atmAttendanceKey();
- if(atmAttendanceMemory.has(key))return true;
- try{return !!localStorage.getItem(key)}catch(_){return false}
+function atmAttendanceKey(account=me){return account.uuid+':'+atmActualToday()}
+function atmEntryTime(value){return new Date(value).toLocaleTimeString('es-SV',{timeZone:atmEntryTZ,hour:'numeric',minute:'2-digit',hour12:true})}
+function atmEntryDate(value=new Date()){return new Date(value).toLocaleDateString('es-SV',{timeZone:atmEntryTZ,weekday:'long',day:'numeric',month:'long'})}
+function atmEntryFormatClock(el,value){
+ const parts=new Intl.DateTimeFormat('es-SV',{timeZone:atmEntryTZ,hour:'numeric',minute:'2-digit',hour12:true}).formatToParts(new Date(value));
+ const val=k=>parts.find(p=>p.type===k)?.value||'';
+ el.replaceChildren(document.createTextNode(val('hour')+':'+val('minute')+' '));
+ const sm=document.createElement('small');sm.textContent=val('dayPeriod');el.appendChild(sm);
+}
+function atmEntryName(){return String(me?.name||me?.username||'').trim()}
+async function atmEntryRPC(action,payload={}){
+ if(!cloud.sb||!me?.uuid)throw new Error('Sesión no disponible.');
+ const {data,error}=await cloud.sb.rpc('atm_entry_pilot',{p_action:action,p_payload:payload});
+ if(error)throw new Error(error.message||'No se pudo completar la operación.');
+ if(!data||typeof data!=='object')throw new Error('Respuesta del servidor no disponible.');
+ return data;
 }
 function atmAttendanceRemove(){
  if(!atmAttendanceScreen)return;
@@ -2360,111 +2491,314 @@ function atmAttendanceRemove(){
  atmAttendanceScreen.atdAbort?.abort();atmAttendanceScreen.remove();atmAttendanceScreen=null;
  if(!atmQrScreen){root.inert=false;root.removeAttribute('aria-hidden')}
 }
-function atmAttendanceClockTick(){
- if(!atmAttendanceScreen)return;
- const now=new Date();
- atmAttendanceScreen.querySelector('.atd-clock').textContent=now.toLocaleTimeString('es-SV',{timeZone:'America/El_Salvador',hour:'2-digit',minute:'2-digit',hour12:true});
- atmAttendanceScreen.querySelector('.atd-date').textContent=now.toLocaleDateString('es-SV',{timeZone:'America/El_Salvador',weekday:'long',day:'numeric',month:'long'});
-}
 function atmAttendanceSync(force=false){
- if(!atmAttendanceIsDemo()){atmAttendanceRemove();return}
+ if(!atmAttendanceIsDemo()){atmAttendanceRemove();atmAttendanceMemory.clear();return}
  if(atmAttendanceScreen&&atmAttendanceScreen.dataset.owner!==String(me.uuid))atmAttendanceRemove();
  if(atmAttendanceScreen)return;
- if(!force&&atmAttendanceMarked())return;
+ const actor=String(me.uuid),dayKey=atmAttendanceKey();
+ if(!force&&atmAttendanceMemory.has(dayKey))return;
  const screen=document.createElement('section');
- screen.id='atm-attendance-demo';screen.dataset.owner=String(me.uuid);screen.dataset.stage='ready';
- screen.setAttribute('aria-label','Marcación de entrada simulada');screen.setAttribute('role','dialog');screen.setAttribute('aria-modal','true');
- screen.innerHTML='<div class="atd-panel"><div class="atd-brand">ATM MANAGER</div><div class="atd-badge">Modo de prueba</div><div class="atd-date"></div><div class="atd-clock"></div>'+
- '<h1>Marcación de entrada</h1><p class="atd-copy">Mantené presionada la huella hasta completar la carga.</p>'+
+ screen.id='atm-attendance-demo';screen.dataset.owner=actor;screen.dataset.stage='ready';screen.dataset.page='loading';
+ screen.setAttribute('aria-label','Control de entrada');screen.setAttribute('role','dialog');screen.setAttribute('aria-modal','true');
+ screen.innerHTML='<section class="atd-page atd-entry"><div class="atd-brand">ATM Manager</div><div class="atd-subtitle">AUTOMOTRIZ MEDINA SV</div><div class="atd-greeting"></div><div class="atd-date"></div><div class="atd-clock"></div><div class="atd-schedule">Horario de entrada: 8:00 a. m.</div>'+
  '<button type="button" class="atd-scan" aria-label="Mantené presionada la huella para registrar la entrada"><span class="atd-wave"></span><span class="atd-wave atd-wave2"></span><span class="atd-wave atd-wave3"></span><svg viewBox="0 0 240 240" class="atd-rings" aria-hidden="true" fill="none">'+
  '<defs><mask id="atd-fill-mask" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="240" height="240"><circle class="atd-progress" cx="120" cy="120" r="100" fill="none" stroke="white" stroke-width="22" pathLength="100" transform="rotate(-90 120 120)"/></mask><linearGradient id="atd-light"><stop stop-color="#24bcd2"/><stop offset="1" stop-color="#a4faff"/></linearGradient></defs>'+
  '<g class="atd-radar"><circle cx="120" cy="120" r="111" pathLength="100" fill="none" stroke="#5cb6c080" stroke-width="2" stroke-dasharray=".45 2.675"/>'+
  '<circle cx="120" cy="120" r="100" fill="none" pathLength="100" stroke="#33565e" stroke-width="7" stroke-dasharray="4.3 1.95" transform="rotate(-90 120 120)"/>'+
- '<g mask="url(#atd-fill-mask)"><circle class="atd-segments" cx="120" cy="120" r="100" fill="none" pathLength="100" stroke="url(#atd-light)" stroke-width="7" stroke-dasharray="4.3 1.95" transform="rotate(-90 120 120)"/></g>'+
+ '<circle class="atd-breath" cx="120" cy="120" r="100" fill="none" pathLength="100" stroke="#64edff" stroke-width="7" stroke-dasharray="4.3 1.95" transform="rotate(-90 120 120)"/><g mask="url(#atd-fill-mask)"><circle class="atd-segments" cx="120" cy="120" r="100" fill="none" pathLength="100" stroke="url(#atd-light)" stroke-width="7" stroke-dasharray="4.3 1.95" transform="rotate(-90 120 120)"/></g>'+
  '<circle cx="120" cy="120" r="86" fill="none" stroke="#33565e" stroke-width="1.5"/>'+
- '<circle class="atd-progress atd-inner" cx="120" cy="120" r="86" fill="none" stroke="#9cffff" stroke-width="3" pathLength="100" transform="rotate(-90 120 120)"/></g>'+
+ '<circle class="atd-idle-inner" cx="120" cy="120" r="86" fill="none" stroke="#64edff" stroke-width="1.5" opacity=".6"/><circle class="atd-progress atd-inner" cx="120" cy="120" r="86" fill="none" stroke="#9cffff" stroke-width="3" pathLength="100" transform="rotate(-90 120 120)"/></g>'+
  '<g class="atd-finger" transform="translate(77 72) scale(1.30)" fill="none" stroke-width="2.4" stroke-linecap="round">'+
  '<path d="M9 34V29a23 23 0 0 1 46 0v7M4 24a29 29 0 0 1 56 0M16 43c1-4 1-9 1-14a15 15 0 0 1 30 0v9c0 8-2 15-4 21M23 52c3-8 2-16 2-23a7 7 0 0 1 14 0v13c0 7-2 13-4 18M32 29v13c0 6-1 11-3 17M10 48l2-12M53 44l-2 9M20 13a22 22 0 0 1 25 0"/></g>'+
- '<text class="atd-percent" x="120" y="183" text-anchor="middle">0%</text><g class="atd-check" stroke="#76ffd0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="m90 120 20 20 42-46"/></g></svg></button>'+
- '<div class="atd-status" aria-live="polite">Listo para marcar</div><button type="button" class="atd-continue" hidden>Continuar a mi agenda</button><div class="atd-foot">Simulación local · no lee huellas ni envía datos de asistencia a Supabase.</div></div>';
- atmAttendanceScreen=screen;document.body.appendChild(screen);
- root.inert=true;root.setAttribute('aria-hidden','true');atmAttendanceClockTick();atmAttendanceClock=setInterval(atmAttendanceClockTick,1000);
- const scan=screen.querySelector('.atd-scan'),go=screen.querySelector('.atd-continue'),status=screen.querySelector('.atd-status'),copy=screen.querySelector('.atd-copy');
- const controller=new AbortController();screen.atdAbort=controller;
- const opts={signal:controller.signal};
- const holdMs=2600;
- const percentLabel=screen.querySelector('.atd-percent');
- function drawHold(progress){
-  const p=Math.max(0,Math.min(1,progress));
-  scan.style.setProperty('--atd-offset',String(100*(1-p)));
-  percentLabel.textContent=Math.floor(p*100)+'%';
+ '<text class="atd-percent" x="120" y="183" text-anchor="middle">0%</text><g class="atd-cross" stroke="#ff777d" stroke-width="6" stroke-linecap="round"><path d="m101 101 38 38m0-38-38 38"/></g></svg></button>'+
+ '<div class="atd-status" aria-live="polite">Registrar entrada</div><div class="atd-instruction">Mantené presionada la huella.</div><div class="atd-error-text atd-entry-error" role="alert"></div></section>'+
+ '<section class="atd-page atd-pin"><svg class="atd-lock" viewBox="0 0 64 64" fill="none" stroke="#64edff" stroke-width="2.5"><rect x="14" y="28" width="36" height="28" rx="7"/><path d="M21 28V19a11 11 0 0 1 22 0v9M32 38v9"/></svg><div class="atd-pin-title">Ingresá tu PIN</div><div class="atd-dots" aria-label="PIN de cuatro dígitos"><i></i><i></i><i></i><i></i></div><div class="atd-pinerror" aria-live="polite"></div><div class="atd-keypad">'+
+ ['1','2','3','4','5','6','7','8','9','','0','delete'].map(k=>k?'<button type="button" data-key="'+k+'"'+(k==='delete'?' aria-label="Borrar"':'')+'>'+(k==='delete'?'⌫':k)+'</button>':'<span></span>').join('')+'</div></section>'+
+ '<section class="atd-page atd-admitted"><div class="atd-success-group"><svg class="atd-bigcheck" viewBox="0 0 240 240" fill="none"><circle class="atd-checkcircle" cx="120" cy="120" r="108" pathLength="100" stroke="#76ffd0" stroke-width="4.5" stroke-linecap="round" transform="rotate(-90 120 120)"/><path class="atd-checkpath" d="M62 121l38 38 78-83" stroke="#76ffd0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" pathLength="100"/></svg><div class="atd-welcome-message"><div class="atd-welcome-label">Bienvenido</div><div class="atd-username"></div></div><div class="atd-arrival-message"><div class="atd-arrival">Hora de ingreso</div><div class="atd-arrival-time"></div></div></div></section>'+
+ '<section class="atd-page atd-empty"><div class="atd-empty-message"><svg viewBox="0 0 100 100" class="atd-bell" fill="none" stroke="#a5d3d8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 65c7-8 9-16 9-28a19 19 0 0 1 38 0c0 12 2 20 9 28H22ZM43 74a8 8 0 0 0 14 0M50 12V8"/></svg><div class="atd-empty-title">Sin notificaciones</div></div></section>'+
+ '<section class="atd-page atd-notices"><div class="atd-notice-title">Notificaciones</div><div class="atd-notice-date"></div><div class="atd-notice-list"></div><div class="atd-error-text atd-notice-error" role="alert"></div><button type="button" class="atd-primary atd-continue" disabled>Continuar con mi agenda</button></section>'+
+ '<section class="atd-page atd-loading"><div class="atd-loading-message" role="status">Cargando…</div><button type="button" class="atd-primary atd-retry" hidden>Reintentar</button></section>';
+ atmAttendanceScreen=screen;document.body.appendChild(screen);root.inert=true;root.setAttribute('aria-hidden','true');
+ const q=sel=>screen.querySelector(sel),scan=q('.atd-scan'),status=q('.atd-status'),copy=q('.atd-instruction'),percentLabel=q('.atd-percent'),go=q('.atd-continue');
+ const controller=new AbortController();screen.atdAbort=controller;const opts={signal:controller.signal};
+ let pointer=null,start=0,frame=0,taskTick=0,pin='',busy=false,failures=0,rows=[],arrival=null,serverAnchor=null;
+ const live=()=>atmAttendanceScreen===screen&&atmAttendanceIsDemo()&&String(me.uuid)===actor&&!controller.signal.aborted;
+ const later=(fn,ms)=>{clearTimeout(atmAttendanceTimer);atmAttendanceTimer=setTimeout(()=>{if(live())fn()},ms)};
+ const nowServer=()=>serverAnchor?serverAnchor.ms+Math.max(0,performance.now()-serverAnchor.mono):Date.now();
+ function sync(data){
+  const ms=Date.parse(data.server_now);if(Number.isFinite(ms))serverAnchor={ms,mono:performance.now()};
+  if(data.arrival)arrival=data.arrival;
+  failures=Number(data.failures)||0;
  }
- let activePointer=null,startedAt=0,holdFrame=0;
- function insideReader(event){
-  const rect=scan.getBoundingClientRect();
-  return Math.hypot(event.clientX-rect.left-rect.width/2,event.clientY-rect.top-rect.height/2)<=Math.min(rect.width,rect.height)/2;
+ function clock(){
+  if(!live())return;
+  const n=new Date(),hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:atmEntryTZ,hour:'2-digit',hourCycle:'h23'}).format(n));
+  q('.atd-greeting').textContent=(hour<12?'Buenos días':hour<19?'Buenas tardes':'Buenas noches')+', '+atmEntryName();
+  q('.atd-date').textContent=atmEntryDate(n);q('.atd-notice-date').textContent=atmEntryDate(n);atmEntryFormatClock(q('.atd-clock'),n);
  }
- function cancelHold(){
-  if(activePointer===null)return;
-  const pointer=activePointer;activePointer=null;
-  clearTimeout(atmAttendanceTimer);atmAttendanceTimer=null;
-  cancelAnimationFrame(holdFrame);holdFrame=0;
-  if(scan.hasPointerCapture(pointer))scan.releasePointerCapture(pointer);
-  if(atmAttendanceScreen!==screen||screen.dataset.stage!=='scanning')return;
-  screen.dataset.stage='ready';drawHold(0);status.textContent='Listo para marcar';
-  copy.textContent='Mantené presionada la huella hasta completar la carga.';
- }
- function completeHold(){
-  if(activePointer===null||atmAttendanceScreen!==screen||!atmAttendanceIsDemo()||screen.dataset.owner!==String(me.uuid)||screen.dataset.stage!=='scanning'||document.hidden){cancelHold();return}
-  const remaining=holdMs-(performance.now()-startedAt);
-  if(remaining>0){atmAttendanceTimer=setTimeout(completeHold,remaining);return}
-  const pointer=activePointer;activePointer=null;
-  atmAttendanceTimer=null;cancelAnimationFrame(holdFrame);holdFrame=0;
-  drawHold(1);screen.dataset.stage='welcome';
-  if(scan.hasPointerCapture(pointer))scan.releasePointerCapture(pointer);
-  scan.disabled=true;
-  const key=atmAttendanceKey();atmAttendanceMemory.add(key);
-  try{localStorage.setItem(key,new Date().toISOString())}catch(_){}
-  screen.querySelector('h1').textContent='¡Bienvenido, '+(me.name||'PRUEBA')+'!';
-  copy.textContent='Esta es tu calendarización para este día.';
-  status.textContent='Marcación de prueba completada';go.hidden=false;go.focus();
- }
- function updateHold(){
-  if(activePointer===null||screen.dataset.stage!=='scanning')return;
-  drawHold(Math.min(.999,(performance.now()-startedAt)/holdMs));
-  holdFrame=requestAnimationFrame(updateHold);
- }
- scan.addEventListener('pointerdown',event=>{
-  if(atmAttendanceScreen!==screen||!atmAttendanceIsDemo()||screen.dataset.stage!=='ready'||activePointer!==null||!event.isPrimary||event.button!==0||!insideReader(event))return;
-  event.preventDefault();
-  try{scan.setPointerCapture(event.pointerId)}catch(_){return}
-  activePointer=event.pointerId;startedAt=performance.now();
-  drawHold(0);screen.dataset.stage='scanning';
-  status.textContent='Registrando entrada…';copy.textContent='No retirés el dedo hasta completar la carga.';
-  atmAttendanceTimer=setTimeout(completeHold,holdMs);
-  holdFrame=requestAnimationFrame(updateHold);
- },opts);
- scan.addEventListener('pointermove',event=>{if(event.pointerId===activePointer&&(!insideReader(event)||!(event.buttons&1)))cancelHold()},opts);
- for(const type of ['pointerup','pointercancel','lostpointercapture']){
-  scan.addEventListener(type,event=>{if(event.pointerId===activePointer)cancelHold()},opts);
- }
- scan.addEventListener('contextmenu',event=>event.preventDefault(),opts);
- window.addEventListener('blur',cancelHold,opts);
- document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelHold()},opts);
- controller.signal.addEventListener('abort',()=>{cancelAnimationFrame(holdFrame);holdFrame=0;activePointer=null},{once:true});
- go.addEventListener('click',()=>{
-  if(screen.dataset.stage!=='welcome'||atmAttendanceScreen!==screen)return;
+ clock();atmAttendanceClock=setInterval(clock,1000);
+ function show(page){screen.dataset.page=page;screen.classList.remove('atd-leaving');screen.scrollTop=0}
+ function fadeTo(page,after){screen.classList.add('atd-leaving');later(()=>{show(page);if(after)after()},900)}
+ function draw(p){const v=Math.max(0,Math.min(1,p));scan.style.setProperty('--atd-offset',String(100*(1-v)));percentLabel.textContent=Math.floor(v*100)+'%'}
+ function release(){const id=pointer;pointer=null;cancelAnimationFrame(frame);frame=0;if(id!==null&&scan.hasPointerCapture(id))scan.releasePointerCapture(id)}
+ function ready(){screen.dataset.stage='ready';scan.disabled=false;draw(0);status.textContent='Registrar entrada';copy.textContent='Mantené presionada la huella.'}
+ function cancel(){if(pointer===null)return;release();ready()}
+ function inside(e){const r=scan.getBoundingClientRect();return Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)<=Math.min(r.width,r.height)/2}
+ function setBusy(value){busy=value;screen.querySelectorAll('.atd-keypad button').forEach(b=>b.disabled=value);if(screen.dataset.page==='notices')updateAccess()}
+ function drawPin(){screen.querySelectorAll('.atd-dots i').forEach((dot,i)=>dot.classList.toggle('filled',i<pin.length))}
+ function showPin(){pin='';drawPin();q('.atd-pinerror').textContent='';show('pin')}
+ function leave(){
+  if(!live())return;
+  atmAttendanceMemory.add(atmAttendanceKey());
   atmAttendanceRemove();tab='calendar';thread=null;employee=null;ctx=null;dialog=null;draft='';render();
- });
- scan.focus({preventScroll:true});
+ }
+ function mergeRows(data){
+  const map=new Map(rows.map(n=>[n.id,n]));
+  for(const n of data.pending||[])map.set(n.id,n);
+  if(data.notice)map.set(data.notice.id,data.notice);
+  rows=[...map.values()];
+ }
+ function stateOf(n){return n.state==='running'&&Date.parse(n.deadline)<=nowServer()?'expired':n.state}
+ function isDone(n){return ['read','finished','expired'].includes(stateOf(n))}
+ function updateAccess(){go.disabled=busy||rows.some(n=>!isDone(n))}
+ function progress(n){if(!n.started_at)return 0;const begin=Date.parse(n.started_at),end=Date.parse(n.deadline),until=n.finished_at?Date.parse(n.finished_at):nowServer();return Math.max(0,Math.min(1,(until-begin)/(end-begin)))}
+ function durationText(seconds){const z=Math.max(0,Math.ceil(seconds));return String(Math.floor(z/60)).padStart(2,'0')+':'+String(z%60).padStart(2,'0')}
+ function updateTimers(){
+  if(!live()||screen.dataset.page!=='notices')return;
+  for(const card of q('.atd-notice-list').querySelectorAll('[data-id]')){
+   const n=rows.find(x=>x.id===card.dataset.id);if(!n||n.kind!=='task')continue;
+   const state=stateOf(n),f=state==='expired'?1:progress(n),running=card.querySelector('.atd-running'),finish=card.querySelector('.atd-finish'),completed=card.querySelector('.atd-completed');
+   card.dataset.state=state;
+   running.hidden=state==='pending';finish.hidden=state!=='running';finish.disabled=busy;completed.hidden=!['finished','expired'].includes(state);
+   card.querySelector('.atd-fill').style.width=(f*100)+'%';
+   card.querySelector('.atd-taskpercent').textContent=Math.floor(f*100)+'%';
+   card.querySelector('.atd-timer').textContent=durationText((n.minutes*60)*(1-f));
+   card.querySelector('.atd-task-state').textContent=state==='finished'?'Finalizada':state==='expired'?'Tiempo cumplido':'En ejecución';
+   completed.textContent=state==='finished'?'✓ Tarea finalizada':'✓ Tiempo completado';
+  }
+  updateAccess();
+ }
+ function renderNotices(){
+  const list=q('.atd-notice-list');
+  list.innerHTML=rows.map(n=>{
+   const header='<div class="atd-sender"><strong>Administración</strong><span>'+esc(atmEntryTime(n.created_at))+'</span></div>';
+   const title='<h2>'+esc(n.title)+'</h2><p>'+esc(n.message)+'</p>';
+   if(n.kind==='info')return '<article class="atd-notice" data-id="'+esc(n.id)+'">'+header+title+'<button type="button" class="atd-read" data-action="read" '+(n.state==='read'?'disabled':'')+'>'+(n.state==='read'?'✓ Leído':'Marcar como leído')+'</button></article>';
+   return '<article class="atd-notice" data-id="'+esc(n.id)+'" data-state="'+esc(stateOf(n))+'">'+header+'<div class="atd-type">◷ Tarea asignada</div>'+title+
+    '<div class="atd-allocation"><span>Tiempo asignado</span><strong>'+Number(n.minutes)+' minutos</strong></div>'+
+    '<div class="atd-running" hidden><div class="atd-timer-label">Tiempo restante</div><div class="atd-timer"></div><div class="atd-track"><div class="atd-fill"></div></div><div class="atd-progress-label"><span class="atd-task-state"></span><span class="atd-taskpercent">0%</span></div></div>'+
+    '<button type="button" class="atd-primary atd-start" data-action="start" '+(n.state==='pending'?'':'hidden')+'>Iniciar tarea</button><button type="button" class="atd-finish" data-action="finish" hidden>✓ Marcar como finalizada</button><div class="atd-completed" hidden></div></article>';
+  }).join('');
+  updateTimers();updateAccess();
+ }
+ function showNotices(){show('notices');renderNotices();clearInterval(taskTick);taskTick=setInterval(updateTimers,250)}
+ async function continueAgenda(){
+  if(busy||!live())return;
+  setBusy(true);q('.atd-notice-error').textContent='';
+  try{
+   const data=await atmEntryRPC('continue');if(!live())return;sync(data);
+   if(data.can_continue){screen.classList.add('atd-leaving');later(leave,900);return}
+   mergeRows(data);rows=rows.filter(n=>!isDone(n)||(data.pending||[]).some(x=>x.id===n.id));
+   showNotices();q('.atd-notice-error').textContent='Hay notificaciones pendientes. Revisalas antes de continuar.';
+  }catch(e){
+   if(!live())return;
+   if(screen.dataset.page!=='notices'){show('loading');q('.atd-loading-message').textContent='No se pudo confirmar el ingreso. '+e.message;q('.atd-retry').hidden=false;}
+   else q('.atd-notice-error').textContent=e.message;
+  }finally{if(live()&&!screen.classList.contains('atd-leaving'))setBusy(false)}
+ }
+ function afterWelcome(){
+  if(rows.length)fadeTo('notices',showNotices);
+  else fadeTo('empty',()=>later(continueAgenda,2900));
+ }
+ function admitted(data){
+  sync(data);rows=data.pending||[];
+  q('.atd-username').textContent=atmEntryName();
+  atmEntryFormatClock(q('.atd-arrival-time'),arrival);
+  screen.dataset.stage='success';show('admitted');later(afterWelcome,4200);
+ }
+ async function submitScan(){
+  if(!live()||busy)return;
+  release();draw(1);scan.disabled=true;screen.dataset.stage='checking';setBusy(true);q('.atd-entry-error').textContent='';
+  try{
+   const data=await atmEntryRPC('scan');if(!live())return;sync(data);
+   if(data.outcome==='accepted'){admitted(data);return}
+   if(!['error','pin'].includes(data.outcome))throw new Error('Resultado no reconocido.');
+   screen.dataset.stage='error';status.textContent='Error de marcación';copy.textContent=data.outcome==='pin'?'Ingresá tu PIN.':'Colocá bien tu dedo.';
+   later(()=>{if(data.outcome==='pin')fadeTo('pin',showPin);else ready()},1000);
+  }catch(e){if(live()){ready();q('.atd-entry-error').textContent=e.message}}
+  finally{if(live())setBusy(false)}
+ }
+ function tick(t){
+  if(pointer===null||!live()||document.hidden){cancel();return}
+  const p=Math.min(1,(t-start)/1300);draw(p);
+  if(p<1)frame=requestAnimationFrame(tick);else submitScan();
+ }
+ scan.addEventListener('pointerdown',e=>{
+  if(!live()||busy||screen.dataset.page!=='entry'||screen.dataset.stage!=='ready'||pointer!==null||!e.isPrimary||e.button!==0||!inside(e))return;
+  e.preventDefault();try{scan.setPointerCapture(e.pointerId)}catch(_){return}
+  pointer=e.pointerId;start=performance.now();draw(0);screen.dataset.stage='scanning';status.textContent='Registrando entrada…';copy.textContent='No retirés el dedo.';q('.atd-entry-error').textContent='';frame=requestAnimationFrame(tick);
+ },opts);
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])scan.addEventListener(type,e=>{if(e.pointerId===pointer)cancel()},opts);
+ scan.addEventListener('pointermove',e=>{if(e.pointerId===pointer&&(!inside(e)||!(e.buttons&1)))cancel()},opts);
+ scan.addEventListener('contextmenu',e=>e.preventDefault(),opts);
+ window.addEventListener('blur',cancel,opts);
+ let hiddenAt=0;
+ document.addEventListener('visibilitychange',async()=>{
+  if(document.hidden){hiddenAt=Date.now();cancel();return}
+  updateTimers();
+  if(!live()||busy||screen.dataset.page!=='notices'||!hiddenAt||Date.now()-hiddenAt<5000)return;
+  hiddenAt=0;setBusy(true);
+  try{
+   const data=await atmEntryRPC('state');if(!live())return;sync(data);
+   const pending=data.pending||[],ids=new Set(pending.map(n=>n.id));
+   rows=[...rows.filter(n=>isDone(n)&&!ids.has(n.id)),...pending];
+   renderNotices();
+  }catch(e){if(live())q('.atd-notice-error').textContent=e.message}
+  finally{if(live())setBusy(false)}
+ },opts);
+ q('.atd-keypad').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-key]');if(!b||busy||screen.dataset.page!=='pin'||!live())return;
+  q('.atd-pinerror').textContent='';
+  if(b.dataset.key==='delete'){pin=pin.slice(0,-1);drawPin();return}
+  if(pin.length>=4)return;pin+=b.dataset.key;drawPin();
+  if(pin.length!==4)return;
+  setBusy(true);
+  try{
+   const data=await atmEntryRPC('pin',{pin});if(!live())return;sync(data);
+   if(data.outcome==='accepted'){admitted(data);return}
+   q('.atd-pinerror').textContent=data.outcome==='pin_wait'?'Esperá '+Number(data.pin_wait)+' segundos.':'PIN incorrecto.';
+  }catch(e){if(live())q('.atd-pinerror').textContent=e.message}
+  finally{if(live()){pin='';drawPin();setBusy(false)}}
+ },opts);
+ q('.atd-notice-list').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-action]'),card=b?.closest('[data-id]');
+  if(!b||!card||busy||!live()||screen.dataset.page!=='notices')return;
+  const n=rows.find(x=>x.id===card.dataset.id);if(!n||isDone(n))return;
+  setBusy(true);b.disabled=true;q('.atd-notice-error').textContent='';
+  try{const data=await atmEntryRPC(b.dataset.action,{id:n.id});if(!live())return;sync(data);mergeRows(data);renderNotices()}
+  catch(e){if(live()){q('.atd-notice-error').textContent=e.message;b.disabled=false}}
+  finally{if(live()){setBusy(false);updateTimers()}}
+ },opts);
+ go.addEventListener('click',()=>{if(!go.disabled)continueAgenda()},opts);
+ async function load(){
+  if(!live()||busy)return;
+  show('loading');setBusy(true);q('.atd-loading-message').textContent='Cargando…';q('.atd-retry').hidden=true;
+  try{
+   const data=await atmEntryRPC('state');if(!live())return;sync(data);rows=data.pending||[];
+   if(!force&&arrival){
+    if(data.can_continue){leave();return}
+    showNotices();return;
+   }
+   if(failures>=3)showPin();else{show('entry');ready()}
+  }catch(e){if(live()){q('.atd-loading-message').textContent='No se pudo cargar la marcación. '+e.message;q('.atd-retry').hidden=false}}
+  finally{if(live())setBusy(false)}
+ }
+ q('.atd-retry').addEventListener('click',load,opts);
+ controller.signal.addEventListener('abort',()=>{release();clearInterval(taskTick);pin='';rows=[]},{once:true});
+ load();
 }
 root.addEventListener('click',event=>{
  const b=event.target.closest('[data-a="atm-attendance-replay"]');
  if(!b||!atmAttendanceIsDemo())return;
- event.preventDefault();event.stopImmediatePropagation();
- closeDialog();atmAttendanceSync(true);
+ event.preventDefault();event.stopImmediatePropagation();closeDialog();atmAttendanceSync(true);
 },true);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&atmAttendanceIsDemo())atmAttendanceSync()});
+
+/* Administrative pilot notices. No demo rows; only server-confirmed records. */
+function atmEntryAdminMount(){
+ if(me?.role!=='admin')return;
+ const actor=String(me.uuid);
+ const existing=main.querySelector('.atd-admin');
+ if(existing?.dataset.owner===actor)return;
+ const host=document.createElement('div');host.className='atd-admin';host.dataset.owner=actor;main.replaceChildren(host);
+ const q=sel=>host.querySelector(sel);
+ const live=()=>me?.role==='admin'&&String(me.uuid)===actor&&tab==='entry-notices'&&host.isConnected;
+ let data={people:[],notices:[]},filter='all',view='list',busy=false,requestId=null,requestFingerprint=null,anchor=null;
+ const states={pending:'Pendiente',running:'En ejecución',finished:'Finalizada',expired:'Tiempo cumplido',read:'Leído'};
+ function now(){return anchor?anchor.ms+Math.max(0,performance.now()-anchor.mono):Date.now()}
+ function stateOf(n){return n.state==='running'&&Date.parse(n.deadline)<=now()?'expired':n.state}
+ function group(n){const st=stateOf(n);return st==='pending'?'pending':st==='running'?'running':'done'}
+ function progress(n){if(!n.started_at)return 0;const from=Date.parse(n.started_at),end=Date.parse(n.deadline),until=n.finished_at?Date.parse(n.finished_at):now();return Math.max(0,Math.min(100,Math.floor((until-from)/(end-from)*100)))}
+ function refreshCount(){atmEntryAdminPending=data.notices.filter(n=>group(n)==='pending').length;if(live())atmRenderBottomNavigation()}
+ function renderList(){
+  view='list';refreshCount();
+  const counts=['pending','running','done'].map(k=>data.notices.filter(n=>group(n)===k).length);
+  host.innerHTML='<div class="an-heading"><div><h1>Notificaciones</h1><p>Administración de mensajes y tareas</p></div><button type="button" class="an-add" data-action="create" aria-label="Nueva notificación">+</button></div>'+
+  '<div class="an-stats">'+['pending','running','done'].map((k,i)=>'<button type="button" data-filter="'+k+'" class="'+(filter===k?'an-selected':'')+'"><strong class="an-'+k+'">'+counts[i]+'</strong><small>'+['Pendientes','En ejecución','Finalizadas'][i]+'</small></button>').join('')+'</div>'+
+  '<button type="button" class="an-primary" data-action="create">＋ Nueva notificación</button><div class="an-list-heading"><strong>Notificaciones enviadas</strong><div><button type="button" class="an-link" data-filter="all">Todas</button><button type="button" class="an-link" data-action="refresh">↻ Actualizar</button></div></div>'+
+  '<div class="an-error" role="alert"></div><div class="an-records">'+data.notices.filter(n=>filter==='all'||group(n)===filter).map(n=>'<button type="button" class="an-card" data-detail="'+esc(n.id)+'"><div class="an-row"><strong>'+esc(n.title)+'</strong><span class="an-status an-'+group(n)+'">'+esc(states[stateOf(n)]||n.state)+'</span></div><div class="an-meta"><span>'+esc(n.recipient||'PRUEBA')+'</span><span>'+(n.kind==='task'?Number(n.minutes)+' min':'Mensaje')+'</span></div>'+(group(n)==='running'?'<div class="an-bar"><i style="width:'+progress(n)+'%"></i></div>':'')+'</button>').join('')+'</div>';
+  if(!q('.an-records').children.length)q('.an-records').innerHTML='<p>No hay notificaciones en esta categoría.</p>';
+ }
+ function renderCreate(){
+  view='create';requestId=null;requestFingerprint=null;
+  const people=data.people;
+  host.innerHTML='<div class="an-section-title"><button type="button" class="an-back" data-action="list" aria-label="Volver">‹</button><h1>Nueva notificación</h1></div>'+
+  '<label>Destinatarios</label><div class="an-people"><button type="button" class="an-person" disabled>Todos</button>'+people.map(p=>'<button type="button" class="an-person '+(p.enabled?'an-selected':'')+'" data-person="'+esc(p.id)+'" '+(p.enabled?'aria-pressed="true"':'disabled')+'>'+esc(p.enabled?'PRUEBA':p.name)+'</button>').join('')+'</div><div class="an-pilot-note">En esta etapa solo PRUEBA puede recibir notificaciones.</div>'+
+  '<label>Tipo de notificación</label><div class="an-types"><button type="button" class="an-type" data-kind="info"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 6 9 7 9-7"/></svg><strong>Mensaje</strong><small>Confirmación de lectura</small></button><button type="button" class="an-type an-selected" data-kind="task"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></svg><strong>Tarea</strong><small>Tiempo de cumplimiento</small></button></div>'+
+  '<form class="an-form"><label for="an-title">Título</label><input id="an-title" name="title" maxlength="120" required><label for="an-message">Descripción</label><textarea id="an-message" name="message" maxlength="3000" rows="4" required></textarea>'+
+  '<div class="an-duration"><label>Tiempo de cumplimiento</label><div class="an-minutes">'+[10,20,30,60].map(m=>'<button type="button" class="an-minute '+(m===20?'an-selected':'')+'" data-min="'+m+'">'+m+' min</button>').join('')+'</div><div class="an-custom"><input type="number" name="minutes" min="1" max="1440" value="20"><span>minutos</span></div></div>'+
+  '<label for="an-delivery">Entrega</label><select name="delivery" id="an-delivery"><option value="next">En el próximo ingreso</option><option value="scheduled">En el ingreso del día programado</option></select><input type="date" name="date" min="'+atmActualToday()+'" hidden style="margin-top:8px">'+
+  '<div class="an-error" role="alert"></div><button type="submit" class="an-primary">Enviar notificación</button></form>';
+  host.dataset.kind='task';host.dataset.recipient=people.find(p=>p.enabled)?.id||'';
+ }
+ function detail(id){
+  const n=data.notices.find(x=>x.id===id);if(!n)return;view='detail';
+  const st=stateOf(n),p=st==='expired'?100:progress(n);
+  const fmt=v=>v?atmEntryDate(v)+' · '+atmEntryTime(v):'—';
+  host.innerHTML='<div class="an-section-title"><button type="button" class="an-back" data-action="list" aria-label="Volver">‹</button><h1>Seguimiento</h1></div><div class="an-card"><span class="an-'+group(n)+'">'+esc(states[st])+'</span><h2>'+esc(n.title)+'</h2><p>'+esc(n.message)+'</p><p>'+(n.kind==='task'?'Tiempo asignado: '+Number(n.minutes)+' minutos':'Confirmación de lectura')+'</p><p>Entrega: '+esc(n.deliver_on)+'</p><p>Enviada: '+esc(fmt(n.created_at))+'</p></div><h3>Control de cumplimiento</h3>'+
+  '<div class="an-card"><div class="an-row"><strong>'+esc(n.recipient||'PRUEBA')+'</strong><span class="an-'+group(n)+'">'+esc(states[st])+'</span></div>'+
+  (n.kind==='task'?'<div class="an-bar"><i style="width:'+p+'%"></i></div><div class="an-meta"><span>'+(st==='pending'?'Sin iniciar':st==='running'?'Tiempo restante: '+Math.max(0,Math.ceil((Date.parse(n.deadline)-now())/60000))+' min':st==='finished'?'Finalizada manualmente':'Tiempo cumplido')+'</span><span>'+p+'%</span></div><p>Inicio: '+esc(fmt(n.started_at))+'</p><p>Hora límite: '+esc(fmt(n.deadline))+'</p>'+(n.finished_at?'<p>Finalización: '+esc(fmt(n.finished_at))+'</p>':''):'<p>'+(n.read_at?'Lectura confirmada: '+esc(fmt(n.read_at)):'Lectura pendiente')+'</p>')+
+  '</div><button type="button" class="an-primary" data-action="list">Volver a notificaciones</button><button type="button" class="an-link" data-action="refresh">↻ Actualizar seguimiento</button><div class="an-error" role="alert"></div>';
+  host.dataset.detail=id;
+ }
+ async function refresh(returnDetail=false){
+  if(busy||!live())return;
+  busy=true;const id=returnDetail?host.dataset.detail:null;
+  if(!host.children.length)host.innerHTML='<h1>Notificaciones</h1><p>Cargando…</p><div class="an-error"></div>';
+  try{
+   const result=await atmEntryRPC('admin_list');if(!live())return;data=result;
+   const ms=Date.parse(data.server_now);if(Number.isFinite(ms))anchor={ms,mono:performance.now()};
+   refreshCount();if(id&&data.notices.some(n=>n.id===id))detail(id);else renderList();
+  }catch(e){if(live()){if(!q('.an-error'))host.innerHTML='<h1>Notificaciones</h1><div class="an-error"></div>';q('.an-error').textContent=e.message;const b=document.createElement('button');b.type='button';b.className='an-primary';b.dataset.action='refresh';b.textContent='Reintentar';if(!q('[data-action="refresh"]'))host.append(b)}}
+  finally{busy=false}
+ }
+ host.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||busy||!live())return;
+  if(b.dataset.filter){filter=b.dataset.filter;renderList();return}
+  if(b.dataset.detail){detail(b.dataset.detail);return}
+  if(b.dataset.action==='list'){filter='all';renderList();return}
+  if(b.dataset.action==='create'){renderCreate();return}
+  if(b.dataset.action==='refresh'){refresh(view==='detail');return}
+  if(b.dataset.person&&!b.disabled){
+   const selected=host.dataset.recipient!==b.dataset.person;host.dataset.recipient=selected?b.dataset.person:'';
+   host.querySelectorAll('[data-person]').forEach(x=>{const on=host.dataset.recipient===x.dataset.person;x.classList.toggle('an-selected',on);x.setAttribute('aria-pressed',String(on))});return;
+  }
+  if(b.dataset.kind){host.dataset.kind=b.dataset.kind;host.querySelectorAll('[data-kind]').forEach(x=>x.classList.toggle('an-selected',x===b));q('.an-duration').hidden=b.dataset.kind!=='task';q('[name="minutes"]').disabled=b.dataset.kind!=='task';return}
+  if(b.dataset.min){q('[name="minutes"]').value=b.dataset.min;host.querySelectorAll('[data-min]').forEach(x=>x.classList.toggle('an-selected',x===b))}
+ });
+ host.addEventListener('change',e=>{if(e.target.name==='delivery'){const date=q('[name="date"]');date.hidden=e.target.value!=='scheduled';date.required=!date.hidden}});
+ host.addEventListener('input',e=>{if(e.target.name==='minutes')host.querySelectorAll('[data-min]').forEach(x=>x.classList.toggle('an-selected',x.dataset.min===e.target.value))});
+ host.addEventListener('submit',async e=>{
+  if(!e.target.matches('.an-form'))return;e.preventDefault();
+  if(busy||!live())return;
+  const form=e.target,fd=new FormData(form),kind=host.dataset.kind,recipient=host.dataset.recipient;
+  const title=String(fd.get('title')||'').trim(),message=String(fd.get('message')||'').trim(),minutes=Number(fd.get('minutes'));
+  const deliver_on=fd.get('delivery')==='scheduled'?String(fd.get('date')||''):atmActualToday();
+  const error=q('.an-error');error.textContent='';
+  if(!recipient||!title||!message||(kind==='task'&&(!Number.isInteger(minutes)||minutes<1||minutes>1440))||!deliver_on||deliver_on<atmActualToday()){error.textContent='Revisá los destinatarios, el contenido, el tiempo y la fecha.';return}
+  const payload={recipient_id:recipient,title,message,kind,minutes:kind==='task'?minutes:null,deliver_on};
+  const fp=JSON.stringify(payload);if(fp!==requestFingerprint){requestFingerprint=fp;requestId=crypto.randomUUID()}
+  busy=true;const submit=form.querySelector('[type="submit"]');submit.disabled=true;submit.textContent='Enviando…';
+  try{
+   const result=await atmEntryRPC('admin_create',{...payload,request_id:requestId});if(!live())return;
+   const n=result.notice;if(!result.ok||!n)throw new Error('Envío no confirmado.');
+   const person=data.people.find(p=>p.id===recipient);
+   data.notices=[{...n,recipient:person?.name||'PRUEBA'},...data.notices.filter(x=>x.id!==n.id)];filter='all';renderList();
+  }catch(err){if(live())error.textContent=err.message}
+  finally{busy=false;if(submit.isConnected){submit.disabled=false;submit.textContent='Enviar notificación'}}
+ });
+ refresh();
+}
 
 function render(keepMainScroll=false){if(atmQrScreen&&(!me||String(me.uuid||me.id)!==atmQrScreen.dataset.owner||atmPortalUrl(atmQrScreen.dataset.portal)!==atmQrScreen.dataset.portalUrl))atmQrRemove();root.classList.toggle('is-admin',me?.role==='admin');root.classList.toggle('atm-has-invoices',!!atmInvoicePortalUrl());root.classList.toggle('atm-has-cards',!!atmCardsPortalUrl());head.innerHTML=atmHeaderBrandHTML()+
 
