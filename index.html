@@ -653,7 +653,8 @@
 #app .atm-exit-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #app .atm-exit-heading .atm-exit-button{display:flex;align-items:center;gap:7px;flex:none;color:#b63138;background:#fff0f0;border:1px solid #dd9397;border-radius:9px;padding:6px 10px;font-size:11px;font-weight:800;line-height:13px;text-align:left;min-height:44px}
 #app .atm-exit-button svg{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;flex:none}
-#atm-exit-screen{position:fixed;inset:0;z-index:2147483000;background:radial-gradient(ellipse at 50% 48%,#302025,#0b151b 72%);color:#f0f7f8;font-family:system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;align-items:center;overflow:auto;overscroll-behavior:contain;text-align:center;padding:calc(25px + env(safe-area-inset-top,0px)) 16px calc(70px + env(safe-area-inset-bottom,0px));isolation:isolate;user-select:none}
+#atm-exit-screen{position:fixed;inset:0;z-index:2147483000;background:radial-gradient(ellipse at 50% 48%,#302025,#0b151b 72%);color:#f0f7f8;font-family:system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;align-items:center;overflow:auto;overscroll-behavior:contain;text-align:center;padding:calc(25px + env(safe-area-inset-top,0px)) 16px calc(70px + env(safe-area-inset-bottom,0px));isolation:isolate;user-select:none;animation:axe-appear 1.8s ease-in-out both}
+@keyframes axe-appear{from{opacity:0}to{opacity:1}}
 #atm-exit-screen *{box-sizing:border-box}
 #atm-exit-screen [hidden]{display:none!important}
 #atm-exit-screen:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(#9ebfc109 1px,transparent 1px),linear-gradient(90deg,#9ebfc109 1px,transparent 1px);background-size:36px 36px;mask-image:linear-gradient(transparent,#000,transparent)}
@@ -663,7 +664,7 @@
 #atm-exit-screen .axe-tag{font-size:10px;font-weight:800;letter-spacing:2px;color:#fb747c;border:1px solid #f45c654d;background:#f45c6512;padding:7px 13px;border-radius:20px}
 #atm-exit-screen h2{font-size:29px;margin:15px 0 5px;letter-spacing:-1px;color:#f0f7f8}
 #atm-exit-screen .axe-name{font-size:21px;font-weight:650;color:#e3b8bc;overflow-wrap:anywhere}
-#atm-exit-screen .axe-scanner{position:relative;display:grid;place-items:center;width:min(224px,64vw,34dvh);aspect-ratio:1;flex:none;cursor:pointer;border:0;border-radius:50%;margin:22px auto 13px;background:transparent;touch-action:none;outline-offset:5px;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;--axe-offset:100}
+#atm-exit-screen .axe-scanner{position:relative;display:grid;place-items:center;width:min(192px,64vw,34dvh);aspect-ratio:1;flex:none;cursor:pointer;border:0;border-radius:50%;margin:22px auto 13px;background:transparent;touch-action:none;outline-offset:5px;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;--axe-offset:100}
 #atm-exit-screen .axe-scanner:focus-visible,#atm-exit-screen .axe-back:focus-visible{outline:2px solid #ff8a91}
 #atm-exit-screen .axe-wave{position:absolute;inset:5%;border:1px solid #ff5968;border-radius:50%;animation:axe-pulse 2.4s infinite;pointer-events:none}
 #atm-exit-screen .axe-wave2{animation-delay:1.2s}
@@ -691,7 +692,7 @@
 @keyframes axe-up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @keyframes axe-draw{to{stroke-dashoffset:0}}
 @media(max-height:520px){#atm-exit-screen .axe-page{padding:10px 0}#atm-exit-screen .axe-scanner{margin:10px auto}#atm-exit-screen .axe-date{margin-top:10px}}
-@media(prefers-reduced-motion:reduce){#atm-exit-screen *{animation:none!important}#atm-exit-screen .axe-check path,#atm-exit-screen .axe-check circle{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){#atm-exit-screen,#atm-exit-screen *{animation:none!important}#atm-exit-screen .axe-check path,#atm-exit-screen .axe-check circle{stroke-dashoffset:0}}
 
 /* ATM · isolated attendance / entry notifications pilot. */
 #atm-attendance-demo{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:auto;overscroll-behavior:contain;background:radial-gradient(ellipse at 50% 55%,#153c40,#10191c 75%);color:#f1fdff;font-family:system-ui,-apple-system,sans-serif;text-align:center;padding:calc(28px + env(safe-area-inset-top,0px)) 18px calc(28px + env(safe-area-inset-bottom,0px));box-sizing:border-box;isolation:isolate}
@@ -711,7 +712,7 @@
 #atm-attendance-demo .atd-schedule{font-size:12px;color:#a5d3d8;margin-top:6px}
 #atm-attendance-demo button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #atm-attendance-demo button:focus-visible{outline:2px solid #80f4ff;outline-offset:4px}
-#atm-attendance-demo .atd-scan{width:min(36vw,112px);height:min(36vw,112px);position:relative;isolation:isolate;display:grid;place-items:center;background:transparent;border:0;border-radius:50%;padding:0;margin:28px auto 23px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;--atd-offset:100}
+#atm-attendance-demo .atd-scan{width:min(36vw,128px);height:min(36vw,128px);position:relative;isolation:isolate;display:grid;place-items:center;background:transparent;border:0;border-radius:50%;padding:0;margin:28px auto 23px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;--atd-offset:100}
 #atm-attendance-demo .atd-scan:disabled{cursor:default;opacity:1}
 #atm-attendance-demo .atd-rings{width:100%;height:100%;overflow:visible;pointer-events:none}
 #atm-attendance-demo .atd-radar{transform-origin:120px 120px;filter:drop-shadow(0 0 5px #64edff85)}
