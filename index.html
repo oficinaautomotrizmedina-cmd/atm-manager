@@ -927,8 +927,8 @@ try{
  const hint=JSON.parse(localStorage.getItem('atm_pilot_boot_v1')||'null');
  const known=hint?.owner===id||!!localStorage.getItem('atm_exit_pilot_v1:'+id)||String(user?.user_metadata?.username||'').trim().toLowerCase()==='prueba'||String(user?.email||'').split('@')[0].trim().toLowerCase()==='prueba';
  if(!known)return;
- const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/El_Salvador',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
- document.documentElement.dataset.atmPilotBoot=hint?.owner===id&&hint.readyDay===day?'agenda':'entry';
+ // PRUEBA temporary replay mode: every cold restart starts in attendance colors.
+ document.documentElement.dataset.atmPilotBoot='entry';
 }catch(_){}
 })();</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><link href="./manifest.webmanifest" rel="manifest"/><meta content="#0e604d" name="theme-color"/></head><body><div id="atm-pilot-boot" role="status" aria-label="Cargando ATM Manager"><span class="atm-pilot-loader" aria-hidden="true"></span></div><div id="app"><div class="header" id="head"></div><div class="content" id="main"></div><div class="nav" id="nav"></div><div id="atm-pull-refresh" class="atm-pull-indicator" role="status" aria-live="polite" aria-hidden="true"><span class="atm-pull-symbol">↓</span><span class="atm-pull-label">Deslizá para actualizar</span></div><div id="overlay"></div><div class="floattrash" id="trash">🗑</div><div class="toast" id="toast"></div></div>
 <script>
@@ -1800,8 +1800,7 @@ function atmPilotBootRemember(readyDay){
 }
 function atmPilotBootProfile(explicitLogin){
  if(!atmAttendanceIsDemo()){atmPilotBootForget();return}
- const old=atmPilotBootHint();
- atmPilotBootSet(!explicitLogin&&old?.owner===String(me.uuid)&&old.readyDay===atmActualToday()?'agenda':'entry');
+ atmPilotBootSet('entry');
  atmPilotBootRemember(explicitLogin?'':undefined);
 }
 function atmRestoreViewHTML(){return atmPilotBootMode()?'':'<div role="status" aria-live="polite" style="padding:30px 20px;text-align:center;color:#19513a;font-size:15px">Recuperando sesión de ATM Manager…</div>'}
@@ -2873,7 +2872,23 @@ root.addEventListener('click',event=>{
  if(!b||!atmAttendanceIsDemo())return;
  event.preventDefault();event.stopImmediatePropagation();closeDialog();atmAttendanceSync(true);
 },true);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&atmAttendanceIsDemo())atmAttendanceSync()});
+// Android may keep an installed PWA alive when it is closed to the home screen.
+// Replay once on its return to the foreground, not on ordinary renders.
+let atmPilotWasHidden=false;
+function atmPilotReplayOnResume(){
+ if(!atmAttendanceIsDemo()||atmAttendanceScreen||atmExitScreen||atmQrScreen)return;
+ atmAttendanceSync(true);
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){atmPilotWasHidden=atmAttendanceIsDemo();return}
+ const replay=atmPilotWasHidden;atmPilotWasHidden=false;
+ if(replay)atmPilotReplayOnResume();
+ else if(atmAttendanceIsDemo())atmAttendanceSync();
+});
+window.addEventListener('pageshow',event=>{
+ if(!event.persisted)return;
+ atmPilotWasHidden=false;atmPilotReplayOnResume();
+});
 
 
 /* Temporary PRUEBA checkout. No RPCs, no real biometric authentication, no cloud writes. */
@@ -5335,9 +5350,9 @@ async function cloudLogin(username,password){error='';if(String(username||'').tr
 async function cloudAfterLogin(id,explicitLogin=false){const {data,error:e}=await cloud.sb.from('atm_profiles').select('*').eq('user_id',id).maybeSingle();if(e||!data?.active)throw e||new Error('La cuenta no está activa');
  cloud.userIds.set(id,1);me={uuid:id,id:1,username:data.username,name:data.display_name,role:data.role,active:data.active,is_master:data.is_master};
  tab='calendar';day=initialWorkDay;week=initialWorkDay;filter='all';employee=null;thread=null;ctx=null;dialog=null;draft='';cloud.ready=false;loadUIReadState();cloud.retryPaused=false;cloud.expiring=false;
- // Explicit PRUEBA login still replays the scan. Restoring an existing session checks server state normally.
+ // Temporary PRUEBA replay for every login and restored session; does not rewrite a confirmed arrival.
  atmPilotBootProfile(explicitLogin);
- atmAttendanceSync(explicitLogin&&atmAttendanceIsDemo());
+ atmAttendanceSync(atmAttendanceIsDemo());
  const recovered=await cloudLoad();
  if(!recovered)render();
  if(!atmAttendanceScreen)atmPilotBootSet();
