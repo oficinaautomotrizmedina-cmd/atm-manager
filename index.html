@@ -694,6 +694,22 @@
 @media(max-height:520px){#atm-exit-screen .axe-page{padding:10px 0}#atm-exit-screen .axe-scanner{margin:10px auto}#atm-exit-screen .axe-date{margin-top:10px}}
 @media(prefers-reduced-motion:reduce){#atm-exit-screen,#atm-exit-screen *{animation:none!important}#atm-exit-screen .axe-check path,#atm-exit-screen .axe-check circle{stroke-dashoffset:0}}
 
+
+/* PRUEBA: presentation-only startup hint, never an attendance or access decision. */
+html[data-atm-pilot-boot="entry"],html[data-atm-pilot-boot="entry"] body{background:#10191c}
+html[data-atm-pilot-boot="agenda"],html[data-atm-pilot-boot="agenda"] body{background:#f5f8f5}
+#atm-pilot-boot{display:none;position:fixed;inset:0;z-index:2147482999;place-items:center;pointer-events:auto}
+html[data-atm-pilot-boot] #atm-pilot-boot{display:grid}
+html[data-atm-pilot-boot="entry"] #atm-pilot-boot{background:radial-gradient(ellipse at 50% 55%,#153c40,#10191c 75%);color:#64edff}
+html[data-atm-pilot-boot="agenda"] #atm-pilot-boot{background:#f5f8f5;color:#0e604d}
+.atm-pilot-loader{display:block;width:42px;height:42px;border:2px solid currentColor;border-left-color:transparent;border-bottom-color:transparent;border-radius:50%;animation:atm-pilot-spin 1s linear infinite}
+@keyframes atm-pilot-spin{to{transform:rotate(360deg)}}
+#atm-attendance-demo .atd-loading .atm-pilot-loader{color:#64edff}
+#atm-attendance-demo[data-page="loading"][data-boot-light="1"]{background:#f5f8f5;color:#19513a}
+#atm-attendance-demo[data-page="loading"][data-boot-light="1"] .atm-pilot-loader{color:#0e604d}
+#atm-attendance-demo[data-page="loading"][data-boot-light="1"] .atd-primary{background:#0e604d;color:#fff}
+@media(prefers-reduced-motion:reduce){.atm-pilot-loader{animation:none;border-style:dotted}}
+
 /* ATM · isolated attendance / entry notifications pilot. */
 #atm-attendance-demo{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:auto;overscroll-behavior:contain;background:radial-gradient(ellipse at 50% 55%,#153c40,#10191c 75%);color:#f1fdff;font-family:system-ui,-apple-system,sans-serif;text-align:center;padding:calc(28px + env(safe-area-inset-top,0px)) 18px calc(28px + env(safe-area-inset-bottom,0px));box-sizing:border-box;isolation:isolate}
 #atm-attendance-demo *{box-sizing:border-box}
@@ -901,7 +917,20 @@
 #app .atm-attendance-admin .aa-error{color:#d24b4b;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
 @media(prefers-reduced-motion:reduce){#app .atm-attendance-admin .aa-screen{animation:none}}
 
-</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><link href="./manifest.webmanifest" rel="manifest"/><meta content="#0e604d" name="theme-color"/></head><body><div id="app"><div class="header" id="head"></div><div class="content" id="main"></div><div class="nav" id="nav"></div><div id="atm-pull-refresh" class="atm-pull-indicator" role="status" aria-live="polite" aria-hidden="true"><span class="atm-pull-symbol">↓</span><span class="atm-pull-label">Deslizá para actualizar</span></div><div id="overlay"></div><div class="floattrash" id="trash">🗑</div><div class="toast" id="toast"></div></div>
+</style><script id="atm-pilot-boot-init">(()=>{
+try{
+ // Cached identity hints affect only initial colors, never session validation.
+ const session=JSON.parse(localStorage.getItem('sb-mnwqvzhjkkoxcjxdolac-auth-token')||'null');
+ const user=session?.user||session?.currentSession?.user;
+ const id=user?.id;
+ if(!id)return;
+ const hint=JSON.parse(localStorage.getItem('atm_pilot_boot_v1')||'null');
+ const known=hint?.owner===id||!!localStorage.getItem('atm_exit_pilot_v1:'+id)||String(user?.user_metadata?.username||'').trim().toLowerCase()==='prueba'||String(user?.email||'').split('@')[0].trim().toLowerCase()==='prueba';
+ if(!known)return;
+ const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/El_Salvador',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ document.documentElement.dataset.atmPilotBoot=hint?.owner===id&&hint.readyDay===day?'agenda':'entry';
+}catch(_){}
+})();</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><link href="./manifest.webmanifest" rel="manifest"/><meta content="#0e604d" name="theme-color"/></head><body><div id="atm-pilot-boot" role="status" aria-label="Cargando ATM Manager"><span class="atm-pilot-loader" aria-hidden="true"></span></div><div id="app"><div class="header" id="head"></div><div class="content" id="main"></div><div class="nav" id="nav"></div><div id="atm-pull-refresh" class="atm-pull-indicator" role="status" aria-live="polite" aria-hidden="true"><span class="atm-pull-symbol">↓</span><span class="atm-pull-label">Deslizá para actualizar</span></div><div id="overlay"></div><div class="floattrash" id="trash">🗑</div><div class="toast" id="toast"></div></div>
 <script>
 (()=>{
 'use strict';
@@ -1757,7 +1786,25 @@ function showDialog(o){dialog=o;overlay.innerHTML=modalHTML();syncHistory();}
 function closeDialog(){if(dialog?.type==='atm-employee-vehicle'&&dialog.saving)return;atmClockDismiss();const wasOpen=!!dialog;dialog=null;overlay.innerHTML='';if(wasOpen&&historyBooted&&!suppressHistory)syncHistory(true);}
 function doLogin(u,p){return cloudLogin(u,p)}
 function logout(){me=null;tab='calendar';employee=null;thread=null;ctx=null;draft='';closeDialog();saveDemo();render()}
-function atmRestoreViewHTML(){return '<div role="status" aria-live="polite" style="padding:30px 20px;text-align:center;color:#19513a;font-size:15px">Recuperando sesión de ATM Manager…</div>'}
+
+function atmPilotBootMode(){return document.documentElement.dataset.atmPilotBoot||''}
+function atmPilotBootSet(mode=''){if(mode)document.documentElement.dataset.atmPilotBoot=mode;else delete document.documentElement.dataset.atmPilotBoot}
+function atmPilotBootHint(){try{return JSON.parse(localStorage.getItem('atm_pilot_boot_v1')||'null')}catch(_){return null}}
+function atmPilotBootForget(){try{localStorage.removeItem('atm_pilot_boot_v1')}catch(_){}atmPilotBootSet()}
+function atmPilotBootRemember(readyDay){
+ if(!atmAttendanceIsDemo())return;
+ try{
+  const old=atmPilotBootHint(),owner=String(me.uuid);
+  localStorage.setItem('atm_pilot_boot_v1',JSON.stringify({owner,readyDay:readyDay===undefined?(old?.owner===owner?old.readyDay||'':''):readyDay}));
+ }catch(_){}
+}
+function atmPilotBootProfile(explicitLogin){
+ if(!atmAttendanceIsDemo()){atmPilotBootForget();return}
+ const old=atmPilotBootHint();
+ atmPilotBootSet(!explicitLogin&&old?.owner===String(me.uuid)&&old.readyDay===atmActualToday()?'agenda':'entry');
+ atmPilotBootRemember(explicitLogin?'':undefined);
+}
+function atmRestoreViewHTML(){return atmPilotBootMode()?'':'<div role="status" aria-live="polite" style="padding:30px 20px;text-align:center;color:#19513a;font-size:15px">Recuperando sesión de ATM Manager…</div>'}
 function atmReconnectHTML(){
  return '<div class="page"><div class="card"><strong>No se pudo cargar la información del taller.</strong>'+
  '<p class="sub">La sesión se mantiene abierta. No se han eliminado registros. Revisá la conexión y reintentá.</p>'+
@@ -1765,7 +1812,7 @@ function atmReconnectHTML(){
 }
 
 function atmSessionWasActive(){try{return localStorage.getItem('atm_session_expected')==='1'}catch(_){return false}}
-function atmRememberSession(active){try{if(active)localStorage.setItem('atm_session_expected','1');else localStorage.removeItem('atm_session_expected')}catch(_){}}
+function atmRememberSession(active){try{if(active)localStorage.setItem('atm_session_expected','1');else localStorage.removeItem('atm_session_expected')}catch(_){}if(!active)atmPilotBootForget()}
 function loginHTML(){return '<div class="page login">'+logoIMG('loginlogo')+'<div style="text-align:center">'+heading('Ingresar a ATM Manager','AUTOMOTRIZ MEDINA SV')+'</div><form class="card" id="login"><label class="field">Usuario<input name="username" autocomplete="username" required></label><label class="field">Contraseña<input name="password" type="password" autocomplete="current-password" required></label>'+(error?'<div class="alert">'+esc(error)+'</div>':'')+'<button class="btn" type="submit">Ingresar</button></form></div>'}
 function usersHTML(){const list=users.slice().sort((a,b)=>a.name.localeCompare(b.name,'es'));return '<div class="page">'+heading('Usuarios','ADMINISTRACIÓN DE CUENTAS')+'<button class="btn" data-a="newuser">＋ Crear usuario</button><div class="row"><b>Cuentas registradas</b><span class="pill">'+list.length+' cuentas</span></div><div class="stack">'+list.map(u=>'<button class="item" data-a="edituser" data-id="'+u.id+'"><span class="avatar">'+esc(u.name.charAt(0))+'</span><span class="details"><strong>'+esc(u.name)+'</strong><small>Usuario: '+esc(u.username)+' · '+roleLabel(u.role)+' · '+(u.active?'Activo':'Inactivo')+'</small></span>›</button>').join('')+'</div></div>'}
 function weekSlideHTML(anchor,scope,offset){
@@ -2608,7 +2655,7 @@ function atmAttendanceSync(force=false){
  const actor=String(me.uuid),dayKey=atmAttendanceKey();
  if(!force&&atmAttendanceMemory.has(dayKey))return;
  const screen=document.createElement('section');
- screen.id='atm-attendance-demo';screen.dataset.owner=actor;screen.dataset.stage='ready';screen.dataset.page='loading';
+ screen.id='atm-attendance-demo';screen.dataset.owner=actor;screen.dataset.stage='ready';screen.dataset.page='loading';screen.dataset.bootLight=!force&&atmPilotBootMode()==='agenda'?'1':'0';
  screen.setAttribute('aria-label','Control de entrada');screen.setAttribute('role','dialog');screen.setAttribute('aria-modal','true');
  screen.innerHTML='<section class="atd-page atd-entry"><div class="atd-brand">ATM Manager</div><div class="atd-subtitle">AUTOMOTRIZ MEDINA SV</div><div class="atd-greeting"></div><div class="atd-date"></div><div class="atd-clock"></div><div class="atd-schedule">Horario de entrada: 8:00 a. m.</div>'+
  '<button type="button" class="atd-scan" aria-label="Mantené presionada la huella para registrar la entrada"><span class="atd-wave"></span><span class="atd-wave atd-wave2"></span><span class="atd-wave atd-wave3"></span><svg viewBox="0 0 240 240" class="atd-rings" aria-hidden="true" fill="none">'+
@@ -2627,8 +2674,8 @@ function atmAttendanceSync(force=false){
  '<section class="atd-page atd-admitted"><div class="atd-success-group"><svg class="atd-bigcheck" viewBox="0 0 240 240" fill="none"><circle class="atd-checkcircle" cx="120" cy="120" r="108" pathLength="100" stroke="#76ffd0" stroke-width="4.5" stroke-linecap="round" transform="rotate(-90 120 120)"/><path class="atd-checkpath" d="M62 121l38 38 78-83" stroke="#76ffd0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" pathLength="100"/></svg><div class="atd-welcome-message"><div class="atd-welcome-label">Bienvenido</div><div class="atd-username"></div></div><div class="atd-arrival-message"><div class="atd-arrival">Hora de ingreso</div><div class="atd-arrival-time"></div></div></div></section>'+
  '<section class="atd-page atd-empty"><div class="atd-empty-message"><svg viewBox="0 0 100 100" class="atd-bell" fill="none" stroke="#a5d3d8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 65c7-8 9-16 9-28a19 19 0 0 1 38 0c0 12 2 20 9 28H22ZM43 74a8 8 0 0 0 14 0M50 12V8"/></svg><div class="atd-empty-title">Sin notificaciones</div></div></section>'+
  '<section class="atd-page atd-notices"><div class="atd-notice-title">Notificaciones</div><div class="atd-notice-date"></div><button type="button" class="atd-refresh">↻ Actualizar</button><div class="atd-notice-list"></div><div class="atd-error-text atd-notice-error" role="alert"></div><button type="button" class="atd-primary atd-continue" disabled>Continuar con mi agenda</button></section>'+
- '<section class="atd-page atd-loading"><div class="atd-loading-message" role="status">Cargando…</div><button type="button" class="atd-primary atd-retry" hidden>Reintentar</button></section>';
- atmAttendanceScreen=screen;document.body.appendChild(screen);root.inert=true;root.setAttribute('aria-hidden','true');
+ '<section class="atd-page atd-loading" aria-label="Cargando"><span class="atm-pilot-loader atd-loading-indicator" aria-hidden="true"></span><div class="atd-loading-message" role="status"></div><button type="button" class="atd-primary atd-retry" hidden>Reintentar</button></section>';
+ atmAttendanceScreen=screen;document.body.appendChild(screen);root.inert=true;root.setAttribute('aria-hidden','true');atmPilotBootSet();
  const q=sel=>screen.querySelector(sel),scan=q('.atd-scan'),status=q('.atd-status'),copy=q('.atd-instruction'),percentLabel=q('.atd-percent'),go=q('.atd-continue');
  const controller=new AbortController();screen.atdAbort=controller;const opts={signal:controller.signal};
  let pointer=null,start=0,frame=0,taskTick=0,pin='',busy=false,failures=0,rows=[],arrival=null,serverAnchor=null;
@@ -2649,7 +2696,7 @@ function atmAttendanceSync(force=false){
   q('.atd-date').textContent=atmEntryDate(n);q('.atd-notice-date').textContent=atmEntryDate(n);atmEntryFormatClock(q('.atd-clock'),n);
  }
  clock();atmAttendanceClock=setInterval(clock,1000);
- function show(page){screen.dataset.page=page;screen.classList.remove('atd-leaving');screen.scrollTop=0}
+ function show(page){screen.dataset.page=page;if(page!=='loading')screen.dataset.bootLight='0';screen.classList.remove('atd-leaving');screen.scrollTop=0}
  function fadeTo(page,after){screen.classList.add('atd-leaving');later(()=>{show(page);if(after)after()},900)}
  function draw(p){const v=Math.max(0,Math.min(1,p));scan.style.setProperty('--atd-offset',String(100*(1-v)));percentLabel.textContent=Math.floor(v*100)+'%'}
  function release(){const id=pointer;pointer=null;cancelAnimationFrame(frame);frame=0;if(id!==null&&scan.hasPointerCapture(id))scan.releasePointerCapture(id)}
@@ -2661,8 +2708,8 @@ function atmAttendanceSync(force=false){
  function showPin(){pin='';drawPin();q('.atd-pinerror').textContent='';show('pin')}
  function leave(){
   if(!live())return;
-  atmAttendanceMemory.add(atmAttendanceKey());
-  atmAttendanceRemove();tab='calendar';thread=null;employee=null;ctx=null;dialog=null;draft='';render();
+  atmAttendanceMemory.add(atmAttendanceKey());atmPilotBootRemember(atmActualToday());
+  atmPilotBootSet(!cloud.ready&&cloud.loading?'agenda':'');atmAttendanceRemove();tab='calendar';thread=null;employee=null;ctx=null;dialog=null;draft='';render();
  }
  function mergeRows(data){
   const map=new Map(rows.filter(n=>isDone(n)).map(n=>[n.id,n]));
@@ -2714,7 +2761,7 @@ function atmAttendanceSync(force=false){
    showNotices();q('.atd-notice-error').textContent='Hay notificaciones pendientes. Revisalas antes de continuar.';
   }catch(e){
    if(!live())return;
-   if(screen.dataset.page!=='notices'){show('loading');q('.atd-loading-message').textContent='No se pudo confirmar el ingreso. '+e.message;q('.atd-retry').hidden=false;}
+   if(screen.dataset.page!=='notices'){show('loading');q('.atd-loading-indicator').hidden=true;q('.atd-loading-message').textContent='No se pudo confirmar el ingreso. '+e.message;q('.atd-retry').hidden=false;}
    else q('.atd-notice-error').textContent=e.message;
   }finally{if(live()&&!screen.classList.contains('atd-leaving'))setBusy(false)}
  }
@@ -2805,7 +2852,7 @@ function atmAttendanceSync(force=false){
  go.addEventListener('click',()=>{if(!go.disabled)continueAgenda()},opts);
  async function load(){
   if(!live()||busy)return;
-  show('loading');setBusy(true);q('.atd-loading-message').textContent='Cargando…';q('.atd-retry').hidden=true;
+  show('loading');setBusy(true);q('.atd-loading-indicator').hidden=false;q('.atd-loading-message').textContent='';q('.atd-retry').hidden=true;
   try{
    const data=await atmEntryRPC('state');if(!live())return;sync(data);rows=data.pending||[];
    if(!force&&arrival){
@@ -2814,7 +2861,7 @@ function atmAttendanceSync(force=false){
    }
    replayExistingArrival=!!(force&&arrival&&dayKey===atmAttendanceKey());
    if(!replayExistingArrival&&failures>=3)showPin();else{show('entry');ready()}
-  }catch(e){if(live()){q('.atd-loading-message').textContent='No se pudo cargar la marcación. '+e.message;q('.atd-retry').hidden=false}}
+  }catch(e){if(live()){q('.atd-loading-indicator').hidden=true;q('.atd-loading-message').textContent='No se pudo cargar la marcación. '+e.message;q('.atd-retry').hidden=false}}
   finally{if(live())setBusy(false)}
  }
  q('.atd-retry').addEventListener('click',load,opts);
@@ -3131,7 +3178,7 @@ function render(keepMainScroll=false){if(atmExitScreen&&(!atmAttendanceIsDemo()|
 atmRenderBottomNavigation();
 drawMain(keepMainScroll);overlay.innerHTML=modalHTML();
 if(tab==='chat'&&!cloud.retryPaused){const status=root.querySelector('#atm-cloud-status');if(status&&['Sincronizando…','Guardado en Supabase'].includes(status.textContent))status.style.display='none';}
-if(!suppressHistory){saveDemo();syncHistory()}atmAttendanceSync()}
+if(!suppressHistory){saveDemo();syncHistory()}atmAttendanceSync();if(me&&(!atmAttendanceIsDemo()||(cloud.ready&&!atmAttendanceScreen)))atmPilotBootSet()}
 let atmManualRefreshInProgress=false;
 /* Actualizar desde GitHub Pages sin descartar tareas, mensajes o borradores. */
 function atmEmployeeCanAddVehicle(){return !!me?.uuid&&me.active!==false&&['employee','supervisor'].includes(me.role)}
@@ -4971,7 +5018,7 @@ function atmRequireLogin(){
  clearTimeout(cloud.writeTimer);clearTimeout(refreshTimeout);
  cloud.ready=false;cloud.retryPaused=true;
  error='La sesión finalizó. Volvé a ingresar; tus avisos pendientes se conservaron en este teléfono.';
- me=null;busyStatus('');render();
+ me=null;atmPilotBootForget();busyStatus('');render();
  // No invalidar la sesión almacenada por un fallo temporal de red.
  cloud.expiring=false;
 }
@@ -5276,23 +5323,24 @@ root.addEventListener('click',event=>{
 },true);
 
 async function cloudAPI(b,token){const response=await fetch(ATM_URL+'/functions/v1/atm-api',{method:'POST',headers:{'Content-Type':'application/json',apikey:ATM_PUBLIC_KEY,...(token?{'Authorization':'Bearer '+token}:{})},body:JSON.stringify(b)});const d=await response.json().catch(()=>({}));if(!response.ok)throw new Error(d.error||'Error HTTP '+response.status);return d;}
-async function cloudLogin(username,password){error='';busyStatus('Ingresando…');try{
+async function cloudLogin(username,password){error='';if(String(username||'').trim().toLowerCase()==='prueba')atmPilotBootSet('entry');busyStatus('Ingresando…');try{
  const d=await cloudAPI({action:'login',username,password});
  cloud.sessionRestoring=true;
  const {data,error:e}=await cloud.sb.auth.setSession({access_token:d.access_token,refresh_token:d.refresh_token});
  if(e||!data.session)throw e||new Error('No se pudo iniciar sesión');
- await cloudAfterLogin(data.session.user.id);
+ await cloudAfterLogin(data.session.user.id,true);
  busyStatus('');
  }catch(e){console.error('Acceso fallido',e);error=e.message||'No se pudo iniciar sesión.';busyStatus('');render();}
- finally{cloud.sessionRestoring=false;}}
-async function cloudAfterLogin(id){const {data,error:e}=await cloud.sb.from('atm_profiles').select('*').eq('user_id',id).maybeSingle();if(e||!data?.active)throw e||new Error('La cuenta no está activa');
+ finally{cloud.sessionRestoring=false;if(!me&&atmPilotBootMode()){atmPilotBootSet();render()}}}
+async function cloudAfterLogin(id,explicitLogin=false){const {data,error:e}=await cloud.sb.from('atm_profiles').select('*').eq('user_id',id).maybeSingle();if(e||!data?.active)throw e||new Error('La cuenta no está activa');
  cloud.userIds.set(id,1);me={uuid:id,id:1,username:data.username,name:data.display_name,role:data.role,active:data.active,is_master:data.is_master};
  tab='calendar';day=initialWorkDay;week=initialWorkDay;filter='all';employee=null;thread=null;ctx=null;dialog=null;draft='';cloud.ready=false;loadUIReadState();cloud.retryPaused=false;cloud.expiring=false;
- // TEMPORARY: show the scan on every authenticated session for PRUEBA only.
- // Ordinary renders still use the daily in-memory guard, so the agenda stays unlocked.
- atmAttendanceSync(atmAttendanceIsDemo());
+ // Explicit PRUEBA login still replays the scan. Restoring an existing session checks server state normally.
+ atmPilotBootProfile(explicitLogin);
+ atmAttendanceSync(explicitLogin&&atmAttendanceIsDemo());
  const recovered=await cloudLoad();
  if(!recovered)render();
+ if(!atmAttendanceScreen)atmPilotBootSet();
  if(historyBooted)syncHistory(true);
  if(recovered)await atmDeliverPending();
  cloudSubscribe();atmRememberSession(true);
@@ -5435,7 +5483,7 @@ async function cloudInitialize(){
  users=[];jobs=[];appointments=[];messages=[];logs=[];drafts={};nextJob=1;nextAppointment=1;nextMsg=1;nextUser=2;nextLog=1;me=null;
  day=initialWorkDay;week=initialWorkDay;logDay=initialWorkDay;logWeek=initialWorkDay;
  try{if(!window.supabase)throw new Error('No se pudo cargar Supabase. Verificá tu conexión.');cloud.sb=window.supabase.createClient(ATM_URL,ATM_PUBLIC_KEY,{auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:false}});
- main.innerHTML='<div style="padding:26px;text-align:center;color:#19513a;font-size:15px">Recuperando sesión de ATM Manager…</div>';
+ main.innerHTML=atmPilotBootMode()?'':'<div style="padding:26px;text-align:center;color:#19513a;font-size:15px">Recuperando sesión de ATM Manager…</div>';
  cloud.sb.auth.onAuthStateChange((event,session)=>{
  if(event==='SIGNED_OUT'&&me&&cloud.ready&&!cloud.expiring){
   const expected=me.uuid;
@@ -5456,7 +5504,7 @@ async function cloudInitialize(){
    cloud.sessionRestoring=true;
    try{await cloudAfterLogin(restoreId);busyStatus('');error='';}
    catch(e){console.warn('Restauración de sesión pendiente',e);}
-   finally{cloud.sessionRestoring=false;if(!me&&!atmSessionBooting)render();}
+   finally{cloud.sessionRestoring=false;if(!me&&!atmSessionBooting){atmPilotBootSet();render();}}
   },0);
  }
 });
@@ -5496,7 +5544,7 @@ async function cloudInitialize(){
  }
  window.addEventListener('online',()=>cloudRefresh());document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudRefresh()});cloud.poll=setInterval(()=>{if(!document.hidden)cloudRefresh()},300000);
  }catch(e){console.error(e);error=e.message;}
- finally{atmSessionBooting=false;if(!me&&!cloud.sessionRestoring)render();}}
+ finally{atmSessionBooting=false;if(!me&&!cloud.sessionRestoring){atmPilotBootSet();render();}}}
 /* Chequeo de actualización sólo-lectura; nunca recargar con cambios sin guardar. */
 window.atmCanApplyUpdate=()=>{
  if(atmQrScreen||atmAttendanceScreen||atmExitScreen)return false;
