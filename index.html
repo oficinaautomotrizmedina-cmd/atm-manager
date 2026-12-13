@@ -728,9 +728,12 @@ html[data-atm-pilot-boot="agenda"] #atm-pilot-boot{background:#f5f8f5;color:#0e6
 #atm-attendance-demo .atd-schedule{font-size:12px;color:#a5d3d8;margin-top:6px}
 #atm-attendance-demo button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #atm-attendance-demo button:focus-visible{outline:2px solid #80f4ff;outline-offset:4px}
-#atm-attendance-demo .atd-scan{width:min(36vw,128px);height:min(36vw,128px);position:relative;isolation:isolate;display:grid;place-items:center;background:transparent;border:0;border-radius:50%;padding:0;margin:28px auto 23px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;--atd-offset:100}
+#atm-attendance-demo .atd-scan{width:min(60vw,192px);height:min(60vw,192px);position:relative;isolation:isolate;display:grid;place-items:center;background:transparent;border:0;border-radius:50%;padding:0;margin:28px auto 23px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;--atd-offset:100}
 #atm-attendance-demo .atd-scan:disabled{cursor:default;opacity:1}
 #atm-attendance-demo .atd-rings{width:100%;height:100%;overflow:visible;pointer-events:none}
+#atm-attendance-demo .atd-mist{position:absolute;left:50%;top:50%;width:145.833333%;height:145.833333%;transform:translate(-50%,-50%);pointer-events:none;z-index:-2;opacity:0}
+#atm-attendance-demo[data-stage="scanning"] .atd-mist{opacity:1}
+@media(prefers-reduced-motion:reduce){#atm-attendance-demo .atd-mist{display:none}}
 #atm-attendance-demo .atd-radar{transform-origin:120px 120px;filter:drop-shadow(0 0 5px #64edff85)}
 #atm-attendance-demo .atd-progress{stroke-dasharray:100;stroke-dashoffset:var(--atd-offset,100)}
 #atm-attendance-demo .atd-breath{animation:atd-breath 5s ease-in-out infinite}
@@ -773,11 +776,11 @@ html[data-atm-pilot-boot="agenda"] #atm-pilot-boot{background:#f5f8f5;color:#0e6
 #atm-attendance-demo[data-page="admitted"] .atd-checkpath{animation:atd-draw .65s cubic-bezier(.2,.6,.3,1) forwards}
 #atm-attendance-demo[data-page="admitted"] .atd-checkcircle{animation:atd-draw .95s ease-in-out forwards}
 @keyframes atd-draw{to{stroke-dashoffset:0}}
-#atm-attendance-demo[data-page="admitted"] .atd-bigcheck{animation:atd-shiftup 1.1s .95s ease both}
+#atm-attendance-demo[data-page="admitted"] .atd-bigcheck{animation:atd-shiftup .75s .6s ease both}
 @keyframes atd-shiftup{from{transform:translateY(73px)}to{transform:translateY(0)}}
 #atm-attendance-demo .atd-welcome-message,#atm-attendance-demo .atd-arrival-message{opacity:0}
-#atm-attendance-demo[data-page="admitted"] .atd-welcome-message{animation:atd-rise 1s .95s cubic-bezier(.2,.65,.25,1) forwards}
-#atm-attendance-demo[data-page="admitted"] .atd-arrival-message{animation:atd-rise 1s 1.2s cubic-bezier(.2,.65,.25,1) forwards}
+#atm-attendance-demo[data-page="admitted"] .atd-welcome-message{animation:atd-rise .65s .6s cubic-bezier(.2,.65,.25,1) forwards}
+#atm-attendance-demo[data-page="admitted"] .atd-arrival-message{animation:atd-rise .65s .85s cubic-bezier(.2,.65,.25,1) forwards}
 @keyframes atd-rise{from{opacity:0;transform:translateY(36px)}to{opacity:1;transform:translateY(0)}}
 #atm-attendance-demo .atd-welcome-label{font-size:27px;font-weight:400;color:#c3dcdf;margin-top:22px}
 #atm-attendance-demo .atd-username{font-size:clamp(36px,13vw,54px);font-weight:800;letter-spacing:-2px;line-height:1.15;margin-top:4px;overflow-wrap:anywhere}
@@ -2646,6 +2649,57 @@ function atmAttendanceRemove(){
  atmAttendanceScreen.atdAbort?.abort();atmAttendanceScreen.remove();atmAttendanceScreen=null;
  if(!atmQrScreen){root.inert=false;root.removeAttribute('aria-hidden')}
 }
+// PRUEBA: approved soft cyan vortex. Presentation only; no network or attendance state.
+function atmEntryPilotMist(canvas){
+ const S=240,ctx=canvas?.getContext('2d');
+ if(!ctx)return null;
+ const image=ctx.createImageData(S,S),pixels=image.data;
+ let seed=8617;
+ function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+ const grid=Float32Array.from({length:16384},rand);
+ const clamp=x=>Math.max(0,Math.min(1,x));
+ function smooth(x){x=clamp(x);return x*x*(3-2*x)}
+ function noise(x,y){
+  const fx=Math.floor(x),fy=Math.floor(y),ix=fx&127,iy=fy&127,jx=(ix+1)&127,jy=(iy+1)&127;
+  let a=x-fx,b=y-fy;a=a*a*(3-2*a);b=b*b*(3-2*b);
+  return (grid[iy*128+ix]*(1-a)+grid[iy*128+jx]*a)*(1-b)+(grid[jy*128+ix]*(1-a)+grid[jy*128+jx]*a)*b;
+ }
+ const points=[];
+ for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+  const dx=(x+.5-S/2)*280/S,dy=(y+.5-S/2)*280/S,r=Math.hypot(dx,dy);
+  if(r>88&&r<129)points.push({i:(y*S+x)*4,r,a:Math.atan2(dy,dx)});
+ }
+ return {
+  clear(){ctx.clearRect(0,0,S,S)},
+  paint(t,p){
+   const fade=smooth(t/.48),rotation=.3*t+1.95*t*t;
+   for(let k=0;k<points.length;k++){
+    const {i,r,a}=points[k];
+    const angle=a-rotation+(r-98)*.016*p;
+    let x=Math.cos(angle)*r,y=Math.sin(angle)*r;
+    const wx=noise(x*.035+13+t*.20,y*.035+39)-.5;
+    const wy=noise(x*.035+52,y*.035+17-t*.16)-.5;
+    x+=wx*12;y+=wy*12;
+    const broad=noise(x*.039+20,y*.039+7+t*.12);
+    const mid=noise(x*.085+61+t*.16,y*.085+35);
+    const fine=noise(x*.155+48,y*.155+72-t*.10);
+    const density=broad*.60+mid*.30+fine*.10;
+    const center=98.5+3*(broad-.5)+2*(mid-.5);
+    const sigma=7.1+1.8*broad;
+    const gaussian=Math.exp(-.5*Math.pow((r-center)/sigma,2));
+    const inner=smooth((r-88)/7);
+    const outer=1-smooth((r-109)/20);
+    const volume=.55+.45*smooth((density-.08)/.84);
+    const light=smooth((density-.15)/.78);
+    pixels[i]=Math.round(8+100*light);
+    pixels[i+1]=Math.round(190+65*light);
+    pixels[i+2]=Math.round(240+15*light);
+    pixels[i+3]=Math.round(255*fade*gaussian*inner*outer*volume*.87);
+   }
+   ctx.putImageData(image,0,0);
+  }
+ };
+}
 function atmAttendanceSync(force=false){
  if(atmExitScreen){if(!atmAttendanceIsDemo()||atmExitScreen.dataset.owner!==String(me.uuid))atmExitRemove();else return;}
  if(!atmAttendanceIsDemo()){atmAttendanceRemove();atmAttendanceMemory.clear();return}
@@ -2657,7 +2711,7 @@ function atmAttendanceSync(force=false){
  screen.id='atm-attendance-demo';screen.dataset.owner=actor;screen.dataset.stage='ready';screen.dataset.page='loading';screen.dataset.bootLight=!force&&atmPilotBootMode()==='agenda'?'1':'0';
  screen.setAttribute('aria-label','Control de entrada');screen.setAttribute('role','dialog');screen.setAttribute('aria-modal','true');
  screen.innerHTML='<section class="atd-page atd-entry"><div class="atd-brand">ATM Manager</div><div class="atd-subtitle">AUTOMOTRIZ MEDINA SV</div><div class="atd-greeting"></div><div class="atd-date"></div><div class="atd-clock"></div><div class="atd-schedule">Horario de entrada: 8:00 a. m.</div>'+
- '<button type="button" class="atd-scan" aria-label="Mantené presionada la huella para registrar la entrada"><span class="atd-wave"></span><span class="atd-wave atd-wave2"></span><span class="atd-wave atd-wave3"></span><svg viewBox="0 0 240 240" class="atd-rings" aria-hidden="true" fill="none">'+
+ '<button type="button" class="atd-scan" aria-label="Mantené presionada la huella para registrar la entrada"><canvas class="atd-mist" width="240" height="240" aria-hidden="true"></canvas><span class="atd-wave"></span><span class="atd-wave atd-wave2"></span><span class="atd-wave atd-wave3"></span><svg viewBox="0 0 240 240" class="atd-rings" aria-hidden="true" fill="none">'+
  '<defs><mask id="atd-fill-mask" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="240" height="240"><circle class="atd-progress" cx="120" cy="120" r="100" fill="none" stroke="white" stroke-width="22" pathLength="100" transform="rotate(-90 120 120)"/></mask><linearGradient id="atd-light"><stop stop-color="#24bcd2"/><stop offset="1" stop-color="#a4faff"/></linearGradient></defs>'+
  '<g class="atd-radar"><circle cx="120" cy="120" r="111" pathLength="100" fill="none" stroke="#5cb6c080" stroke-width="2" stroke-dasharray=".45 2.675"/>'+
  '<circle cx="120" cy="120" r="100" fill="none" pathLength="100" stroke="#33565e" stroke-width="7" stroke-dasharray="4.3 1.95" transform="rotate(-90 120 120)"/>'+
@@ -2678,6 +2732,13 @@ function atmAttendanceSync(force=false){
  const q=sel=>screen.querySelector(sel),scan=q('.atd-scan'),status=q('.atd-status'),copy=q('.atd-instruction'),percentLabel=q('.atd-percent'),go=q('.atd-continue');
  const controller=new AbortController();screen.atdAbort=controller;const opts={signal:controller.signal};
  let pointer=null,start=0,frame=0,taskTick=0,pin='',busy=false,failures=0,rows=[],arrival=null,serverAnchor=null;
+ const HOLD_MS=2200;
+ let mist=null,mistUnavailable=false;
+ function clearMist(){try{mist?.clear()}catch(_){mistUnavailable=true;mist=null}}
+ function paintMist(t,p){
+  if(mistUnavailable||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+  try{if(!mist){mist=atmEntryPilotMist(q('.atd-mist'));if(!mist){mistUnavailable=true;return}}mist.paint(t,p)}catch(_){clearMist();mistUnavailable=true;mist=null}
+ }
  // Temporary visual replay: once the daily arrival exists, a repeat must not rewrite it.
  let replayExistingArrival=false;
  const live=()=>atmAttendanceScreen===screen&&atmAttendanceIsDemo()&&String(me.uuid)===actor&&!controller.signal.aborted;
@@ -2698,7 +2759,8 @@ function atmAttendanceSync(force=false){
  function show(page){screen.dataset.page=page;if(page!=='loading')screen.dataset.bootLight='0';screen.classList.remove('atd-leaving');screen.scrollTop=0}
  function fadeTo(page,after){screen.classList.add('atd-leaving');later(()=>{show(page);if(after)after()},900)}
  function draw(p){const v=Math.max(0,Math.min(1,p));scan.style.setProperty('--atd-offset',String(100*(1-v)));percentLabel.textContent=Math.floor(v*100)+'%'}
- function release(){const id=pointer;pointer=null;cancelAnimationFrame(frame);frame=0;if(id!==null&&scan.hasPointerCapture(id))scan.releasePointerCapture(id)}
+ function release(){const id=pointer;pointer=null;cancelAnimationFrame(frame);frame=0;clearMist();if(id!==null&&scan.hasPointerCapture(id))scan.releasePointerCapture(id)}
+ controller.signal.addEventListener('abort',release,{once:true});
  function ready(){screen.dataset.stage='ready';scan.disabled=false;draw(0);status.textContent='Registrar entrada';copy.textContent='Mantené presionada la huella.'}
  function cancel(){if(pointer===null)return;release();ready()}
  function inside(e){const r=scan.getBoundingClientRect();return Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)<=Math.min(r.width,r.height)/2}
@@ -2766,14 +2828,14 @@ function atmAttendanceSync(force=false){
  }
  function afterWelcome(){
   if(rows.length)fadeTo('notices',showNotices);
-  else fadeTo('empty',()=>later(continueAgenda,2900));
+  else fadeTo('empty',()=>later(continueAgenda,2000));
  }
  function admitted(data,visualReplay=false){
   sync(data);rows=data.pending||[];
   q('.atd-username').textContent=atmEntryName();
   q('.atd-arrival').textContent=visualReplay?'Hora de ingreso de prueba':'Hora de ingreso';
   atmEntryFormatClock(q('.atd-arrival-time'),visualReplay?nowServer():arrival);
-  screen.dataset.stage='success';show('admitted');later(afterWelcome,4200);
+  screen.dataset.stage='success';show('admitted');later(afterWelcome,3000);
  }
  async function submitScan(){
   if(!live()||busy)return;
@@ -2793,7 +2855,8 @@ function atmAttendanceSync(force=false){
  }
  function tick(t){
   if(pointer===null||!live()||document.hidden){cancel();return}
-  const p=Math.min(1,(t-start)/1300);draw(p);
+  const elapsed=Math.max(0,t-start),p=Math.min(1,elapsed/HOLD_MS);draw(p);
+  if(p<1)paintMist(elapsed/1000,p);
   if(p<1)frame=requestAnimationFrame(tick);else submitScan();
  }
  scan.addEventListener('pointerdown',e=>{
