@@ -641,7 +641,7 @@
 #app .atm-task-shell>.atm-general-reactivate[hidden]{display:none!important}
 
 
-/* PRUEBA only — temporary local checkout pilot. */
+/* Operational checkout and attendance layout. */
 #app.atm-exit-pilot .atm-pilot-brand{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px}
 #app.atm-exit-pilot .atm-pilot-brand .mark{width:42px;height:42px;min-width:42px}
 #app.atm-exit-pilot .atm-pilot-brand strong{font-size:12px;line-height:13px;white-space:nowrap}
@@ -695,7 +695,7 @@
 @media(prefers-reduced-motion:reduce){#atm-exit-screen,#atm-exit-screen *{animation:none!important}#atm-exit-screen .axe-check path,#atm-exit-screen .axe-check circle{stroke-dashoffset:0}}
 
 
-/* PRUEBA: presentation-only startup hint, never an attendance or access decision. */
+/* Presentation-only startup hint; never an attendance or access decision. */
 html[data-atm-pilot-boot="entry"],html[data-atm-pilot-boot="entry"] body{background:#10191c}
 html[data-atm-pilot-boot="agenda"],html[data-atm-pilot-boot="agenda"] body{background:#f5f8f5}
 #atm-pilot-boot{display:none;position:fixed;inset:0;z-index:2147482999;place-items:center;pointer-events:auto}
@@ -1876,7 +1876,7 @@ function jobsGroup(u){
 function calendarHTML(){
  const manager=me.role!=='employee',scope=manager?filter:me.id,groups=manager?(filter==='all'?staff():filter==='none'?[]:[user(filter)].filter(Boolean)):[me];
  const countBookings=bookingsDay(day,scope).length,countTasks=onDay(day,scope).length;
- return '<div class="page">'+(atmAttendanceIsDemo()?'<div class="atm-exit-heading">'+heading('Calendario','MIS ACTIVIDADES')+atmExitButtonHTML()+'</div>':heading('Calendario',me.role==='admin'?'':manager?'PROGRAMACIÓN GENERAL':'MIS ACTIVIDADES'))+
+ return '<div class="page">'+(atmAttendanceIsDemo()?'<div class="atm-exit-heading">'+heading('Calendario',manager?'PROGRAMACIÓN GENERAL':'MIS ACTIVIDADES')+'<div data-atm-exit-slot>'+atmExitButtonHTML()+'</div>'+'</div>':heading('Calendario',me.role==='admin'?'':manager?'PROGRAMACIÓN GENERAL':'MIS ACTIVIDADES'))+
  (me.role==='admin'?'<button class="agenda-cta" data-a="newbooking"><span style="font-size:20px;line-height:1">＋</span> Agendar vehículo</button>'+calendarNewsHTML():atmEmployeeCanAddVehicle()?'<button type="button" class="agenda-cta" data-a="atm-employee-add-vehicle"><span style="font-size:20px;line-height:1">＋</span> Agregar vehículo</button>':'')+
  (me.role==='admin'?'':(totalUnread()?'<button class="incoming-notice" data-a="gotonotices">🔔 '+totalUnread()+' aviso'+(totalUnread()===1?'':'s')+' nuevo'+(totalUnread()===1?'':'s')+' · Ver en IA Chat ›</button>':'')+'<div class="agenda-legend"><span class="legend-chip"><i class="legend-dot red"></i>Garantía / Alta</span><span class="legend-chip"><i class="legend-dot yellow"></i>Nivel técnico</span><span class="legend-chip"><i class="legend-dot green"></i>Nivel ingeniería</span></div>')+
  calWeek(scope)+
@@ -2649,12 +2649,12 @@ function atmRenderBottomNavigation(){
   '</button>').join('');
 }
 
-/* Pilot only: simulated touch gesture, NOT biometric identity verification. */
-let atmAttendanceScreen=null,atmAttendanceTimer=null,atmAttendanceClock=null,atmAttendanceMemory=new Set();
+/* Attendance for operational accounts: simulated touch gesture, NOT biometric identity verification. */
+let atmAttendanceScreen=null,atmAttendanceTimer=null,atmAttendanceClock=null,atmAttendanceMemory=new Set(),atmEntryState=null;
 let atmEntryAdminPending=0,atmPunctAdminPending=0;
 const atmEntryTZ='America/El_Salvador';
 function atmAttendanceIsDemo(account=me){
- return !!account?.uuid&&account.role==='employee'&&account.active!==false&&String(account.username||'').trim().toLowerCase()==='prueba';
+ return !!account?.uuid&&['employee','supervisor'].includes(account.role)&&account.active!==false;
 }
 function atmAttendanceKey(account=me){return account.uuid+':'+atmActualToday()}
 function atmEntryTime(value){return new Date(value).toLocaleTimeString('es-SV',{timeZone:atmEntryTZ,hour:'numeric',minute:'2-digit',hour12:true})}
@@ -2668,9 +2668,10 @@ function atmEntryFormatClock(el,value){
 function atmEntryName(){return String(me?.name||me?.username||'').trim()}
 async function atmEntryRPC(action,payload={}){
  if(!cloud.sb||!me?.uuid)throw new Error('Sesión no disponible.');
- const {data,error}=await cloud.sb.rpc('atm_entry_pilot',{p_action:action,p_payload:payload});
+ const actor=me.uuid;const {data,error}=await cloud.sb.rpc('atm_entry_pilot',{p_action:action,p_payload:payload});
  if(error)throw new Error(error.message||'No se pudo completar la operación.');
  if(!data||typeof data!=='object')throw new Error('Respuesta del servidor no disponible.');
+ if(me?.uuid===actor&&atmAttendanceIsDemo()&&data.day&&typeof data.attendance_required==='boolean'){atmEntryState={owner:actor,day:data.day,required:data.attendance_required,arrival:data.arrival,departure:data.departure,allowed:!!data.punctuality?.allowed,offset:Date.parse(data.server_now)-Date.now()};atmExitRefreshButton()}
  return data;
 }
 function atmAttendanceRemove(){
@@ -2680,7 +2681,7 @@ function atmAttendanceRemove(){
  atmAttendanceScreen.atdAbort?.abort();atmAttendanceScreen.remove();atmAttendanceScreen=null;
  if(!atmQrScreen){root.inert=false;root.removeAttribute('aria-hidden')}
 }
-// PRUEBA: approved soft cyan vortex. Presentation only; no network or attendance state.
+// Approved soft cyan vortex. Presentation only; no network or attendance state.
 function atmEntryPilotMist(canvas){
  const S=240,ctx=canvas?.getContext('2d');
  if(!ctx)return null;
@@ -2733,7 +2734,7 @@ function atmEntryPilotMist(canvas){
 }
 function atmAttendanceSync(){
  if(atmExitScreen){if(!atmAttendanceIsDemo()||atmExitScreen.dataset.owner!==String(me.uuid))atmExitRemove();else return;}
- if(!atmAttendanceIsDemo()){atmAttendanceRemove();atmAttendanceMemory.clear();return}
+ if(!atmAttendanceIsDemo()){atmAttendanceRemove();atmAttendanceMemory.clear();atmEntryState=null;return}
  const actor=String(me.uuid),dayKey=atmAttendanceKey();
  if(atmAttendanceScreen&&(atmAttendanceScreen.dataset.owner!==actor||atmAttendanceScreen.dataset.dayKey!==dayKey))atmAttendanceRemove();
  if(atmAttendanceScreen||atmAttendanceMemory.has(dayKey))return;
@@ -2797,9 +2798,9 @@ function atmAttendanceSync(){
  function setBusy(value){busy=value;screen.querySelectorAll('.atd-keypad button').forEach(b=>b.disabled=value);if(screen.dataset.page==='notices')updateAccess()}
  function drawPin(){screen.querySelectorAll('.atd-dots i').forEach((dot,i)=>dot.classList.toggle('filled',i<pin.length))}
  function showPin(){pin='';drawPin();q('.atd-pinerror').textContent='';show('pin')}
- function leave(){
+ function leave(transition=false){
   if(!live())return;
-  if(!punctuality?.allowed)return;if(atmAttendanceKey()!==dayKey){atmAttendanceRemove();atmAttendanceSync();return}atmAttendanceMemory.clear();atmAttendanceMemory.add(dayKey);atmPilotBootRemember(atmActualToday());
+  if(!punctuality?.allowed&&!(transition===true&&atmEntryState?.owner===actor&&atmEntryState.day===atmActualToday()&&atmEntryState.required===false))return;if(atmAttendanceKey()!==dayKey){atmAttendanceRemove();atmAttendanceSync();return}atmAttendanceMemory.clear();atmAttendanceMemory.add(dayKey);atmPilotBootRemember(atmActualToday());
   atmPilotBootSet(!cloud.ready?'agenda':'');atmAttendanceRemove();tab='calendar';thread=null;employee=null;ctx=null;dialog=null;draft='';render();if(!cloud.ready&&!cloud.loading)cloudLoad().then(ok=>{if(ok)atmDeliverPending()});
  }
  function mergeRows(data){
@@ -3003,7 +3004,8 @@ function atmAttendanceSync(){
   show('loading');setBusy(true);q('.atd-loading-indicator').hidden=false;q('.atd-loading-message').textContent='';q('.atd-retry').hidden=true;
   try{
    const data=await atmEntryRPC('state');if(!live())return;sync(data);rows=data.pending||[];
-   if(arrival&&!punctuality)throw Error('No se pudo validar el control de puntualidad.');
+   if(data.attendance_required===false){leave(true);return}
+    if(arrival&&!punctuality)throw Error('No se pudo validar el control de puntualidad.');
    if(arrival&&punctuality&&!punctuality.allowed){showPunctuality();return;}
    if(arrival){
     if(data.can_continue){leave();return}
@@ -3020,7 +3022,7 @@ function atmAttendanceSync(){
 // Recheck the local calendar day on foreground return/rollover; an already
 // admitted day never replays the fingerprint. The first state for a new day is server-confirmed.
 function atmPilotCheckDailyEntry(){
- if(!document.hidden&&atmAttendanceIsDemo())atmAttendanceSync();
+ if(!document.hidden&&atmAttendanceIsDemo()){atmAttendanceSync();atmExitRefreshButton()}
 }
 document.addEventListener('visibilitychange',atmPilotCheckDailyEntry);
 window.addEventListener('pageshow',atmPilotCheckDailyEntry);
@@ -3028,10 +3030,12 @@ window.addEventListener('pageshow',atmPilotCheckDailyEntry);
 setInterval(atmPilotCheckDailyEntry,30000);
 
 
-/* Temporary PRUEBA checkout. No RPCs, no real biometric authentication, no cloud writes. */
+/* Server-confirmed checkout after the agreed schedule. No real biometric authentication. */
 let atmExitScreen=null;
 const ATM_EXIT_ICON='<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="9" width="38" height="47" rx="5"/><rect x="18" y="4" width="18" height="9" rx="3" fill="currentColor" stroke="none"/><g stroke-width="1.9"><path d="M15 30a12 12 0 0 1 24 0v7M19 38v-8a8 8 0 0 1 16 0v9M23 46V30a4 4 0 0 1 8 0v11M27 32v10q0 5-3 8M34 46l2-4M17 45l2-4"/></g><circle cx="48" cy="46" r="13" fill="#fff0f0" stroke="none"/><circle cx="48" cy="46" r="11" fill="currentColor" stroke="none"/><path d="M42 46h12m-5-5 5 5-5 5" stroke="#fff" stroke-width="2.5"/></svg>';
-function atmExitButtonHTML(){return '<button type="button" class="atm-exit-button" data-a="atm-pilot-exit" aria-label="Marcar salida">'+ATM_EXIT_ICON+'<span>Marcar<br>salida</span></button>'}
+function atmExitCanShow(account=me,state=atmEntryState,now=Date.now()){if(!atmAttendanceIsDemo(account)||!state||state.owner!==account.uuid||state.day!==atmActualToday()||!state.required||!state.arrival||!state.allowed||state.departure)return false;const t=new Date(now+(Number.isFinite(state.offset)?state.offset:0)),parts=new Intl.DateTimeFormat('en-GB',{timeZone:atmEntryTZ,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(t),mins=Number(parts.find(x=>x.type==='hour')?.value)*60+Number(parts.find(x=>x.type==='minute')?.value),sat=new Date(state.day+'T12:00:00Z').getUTCDay()===6;return mins>=(sat?720:1020)}
+function atmExitButtonHTML(){if(atmEntryState&&me&&atmEntryState.owner===me.uuid&&atmEntryState.day===atmActualToday()&&atmEntryState.departure)return '<span class="atm-exit-confirmed" style="font-size:12px;font-weight:700;color:#168564;text-align:right">Salida registrada<br>'+esc(atmEntryTime(atmEntryState.departure))+'</span>';return atmExitCanShow()?'<button type="button" class="atm-exit-button" data-a="atm-pilot-exit" aria-label="Marcar salida">'+ATM_EXIT_ICON+'<span>Marcar<br>salida</span></button>':''}
+function atmExitRefreshButton(){const slot=main?.querySelector('[data-atm-exit-slot]');if(!slot||tab!=='calendar')return;const html=atmExitButtonHTML();if(slot.dataset.rendered!==html){slot.innerHTML=html;slot.dataset.rendered=html}}
 function atmExitRemove(){
  const screen=atmExitScreen;if(!screen)return;
  atmExitScreen=null;screen.axeAbort?.abort();screen.remove();
@@ -3041,7 +3045,7 @@ function atmExitReturnHome(){
  const screen=atmExitScreen,owner=screen?.dataset.owner;
  atmExitRemove();
  if(!me)return;
- if(!atmAttendanceIsDemo()||(owner&&owner!==String(me.uuid))){if(history.state?.atmExitPilot)syncHistory(true);return;}
+ if(!atmAttendanceIsDemo()||(owner&&owner!==String(me.uuid))){if(history.state?.atmExitPilot)syncHistory(true);return;}atmExitRefreshButton();
  // The original calendar remains rendered; no refresh or cloud read is needed.
  const home=atmQrHomeState();
  if(tab!=='calendar'||dialog){suppressHistory=true;try{restoreState(home)}finally{suppressHistory=false}}
@@ -3049,17 +3053,17 @@ function atmExitReturnHome(){
  main.querySelector('[data-a="atm-pilot-exit"]')?.focus({preventScroll:true});
 }
 function atmExitOpen(){
- if(!atmAttendanceIsDemo()||!cloud.ready||tab!=='calendar'||dialog||atmExitScreen||atmAttendanceScreen||atmQrScreen)return;
+ if(!atmExitCanShow()||!cloud.ready||tab!=='calendar'||dialog||atmExitScreen||atmAttendanceScreen||atmQrScreen)return;
  const owner=String(me.uuid),home=atmQrHomeState(),screen=document.createElement('section');
- screen.id='atm-exit-screen';screen.dataset.owner=owner;screen.setAttribute('role','dialog');screen.setAttribute('aria-modal','true');screen.setAttribute('aria-label','Registrar salida de prueba');
+ screen.id='atm-exit-screen';screen.dataset.owner=owner;screen.setAttribute('role','dialog');screen.setAttribute('aria-modal','true');screen.setAttribute('aria-label','Registrar salida');
  screen.innerHTML='<div class="axe-brand">ATM MANAGER<small>AUTOMOTRIZ MEDINA SV</small></div>'+
  '<section class="axe-page axe-scanpage"><div class="axe-tag">CONTROL DE ASISTENCIA</div><h2>Registrar salida</h2><div class="axe-name"></div>'+
- '<button type="button" class="axe-scanner" aria-label="Mantené presionada la huella para simular la salida"><span class="axe-wave"></span><span class="axe-wave axe-wave2"></span><span class="axe-outer"></span><span class="axe-inner"></span>'+
+ '<button type="button" class="axe-scanner" aria-label="Mantené presionada la huella para registrar la salida"><span class="axe-wave"></span><span class="axe-wave axe-wave2"></span><span class="axe-outer"></span><span class="axe-inner"></span>'+
  '<svg class="axe-track" viewBox="0 0 224 224" aria-hidden="true"><circle cx="112" cy="112" r="101" fill="none" stroke="#3e2c32" stroke-width="4"/><circle class="axe-progress" cx="112" cy="112" r="101" pathLength="100" fill="none" stroke-width="4" stroke-linecap="round"/></svg>'+
  '<svg class="axe-finger" viewBox="0 0 64 64" aria-hidden="true"><path d="M5 30A27 27 0 0 1 59 30v6M10 39v-9a22 22 0 0 1 44 0v12M15 46V30a17 17 0 0 1 34 0v15M20 52V30a12 12 0 0 1 24 0v14q0 7-3 12M25 56V30a7 7 0 0 1 14 0v13q0 10-5 17M32 30v14q0 8-4 14M10 45l-2 7M49 49l-3 8M55 45l-2 6"/></svg></button>'+
- '<div class="axe-hint" aria-live="polite">Mantené presionada la huella</div><div class="axe-date"></div><div class="axe-clock"></div><div class="axe-pilot">Marcación simulada de prueba · Registro local</div></section>'+
+ '<div class="axe-hint" aria-live="polite">Mantené presionada la huella</div><div class="axe-date"></div><div class="axe-clock"></div><div class="axe-pilot">Marcación simulada · Registro en el servidor</div></section>'+
  '<section class="axe-page axe-success" hidden><svg class="axe-check" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="50" cy="50" r="43" pathLength="100"/><path d="M29 51l15 15 28-32" pathLength="100"/></svg>'+
- '<div class="axe-farewell">¡Hasta mañana!</div><h2 class="axe-success-name"></h2><div class="axe-thanks">Gracias por tu trabajo de hoy.</div><div class="axe-done" role="status">Salida de prueba registrada<div class="axe-time"></div></div></section>'+
+ '<div class="axe-farewell">¡Hasta mañana!</div><h2 class="axe-success-name"></h2><div class="axe-thanks">Gracias por tu trabajo de hoy.</div><div class="axe-done" role="status">Salida registrada<div class="axe-time"></div></div></section>'+
  '<button type="button" class="axe-back" aria-label="Regresar al calendario"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m15 5-7 7 7 7"/></svg>Regresar</button>';
  const q=sel=>screen.querySelector(sel),scan=q('.axe-scanner'),hint=q('.axe-hint'),back=q('.axe-back'),controller=new AbortController(),opts={signal:controller.signal};
  screen.axeAbort=controller;
@@ -3073,14 +3077,15 @@ function atmExitOpen(){
   else atmExitReturnHome();
  }
  function clock(){if(!live())return;const n=new Date();q('.axe-date').textContent=atmEntryDate(n)+ ' de '+new Intl.DateTimeFormat('es-SV',{timeZone:atmEntryTZ,year:'numeric'}).format(n);atmEntryFormatClock(q('.axe-clock'),n)}
- function complete(){
+ async function complete(){
   if(!live()||done||closing||document.hidden)return;
-  done=true;clearHold();const now=new Date(),record={day:atmActualToday(),at:now.toISOString(),method:'simulated',test:true};
-  // Keep only a bounded set of local test marks. Never use them as employee attendance.
-  try{const storageKey='atm_exit_pilot_v1:'+owner;let records=JSON.parse(localStorage.getItem(storageKey)||'[]');if(!Array.isArray(records))records=[];records.push(record);localStorage.setItem(storageKey,JSON.stringify(records.slice(-50)));}
-  catch(_){q('.axe-done').firstChild.textContent='Salida simulada · sin almacenamiento local';}
-  atmEntryFormatClock(q('.axe-time'),now);q('.axe-scanpage').hidden=true;back.hidden=true;q('.axe-success').hidden=false;clearInterval(clockId);
-  returnId=setTimeout(dismiss,4200);
+  done=true;clearHold();scan.disabled=true;back.disabled=true;hint.textContent='Confirmando salida…';
+  try{
+   const data=await atmEntryRPC('exit');if(!live())return;
+   if(!data.departure||data.outcome!=='accepted')throw Error('El servidor no confirmó la salida.');
+   atmEntryFormatClock(q('.axe-time'),new Date(data.departure));q('.axe-scanpage').hidden=true;back.hidden=true;q('.axe-success').hidden=false;clearInterval(clockId);
+   atmPunctPush('departure',data.punctuality).catch(console.warn);returnId=setTimeout(dismiss,4200);
+  }catch(err){if(live()){done=false;scan.disabled=false;back.disabled=false;scan.style.setProperty('--axe-offset','100');hint.textContent=String(err.message||'No se pudo registrar la salida. Reintentá.')}}
  }
  function tick(t){
   if(!live()||closing||document.hidden||(pointer===null&&key===null)){cancel();return}
@@ -3117,7 +3122,7 @@ function atmEntryAdminMount(){
  const host=document.createElement('div');host.className='atd-admin';host.dataset.owner=actor;main.replaceChildren(host);
  const q=sel=>host.querySelector(sel);
  const live=()=>me?.role==='admin'&&String(me.uuid)===actor&&tab==='entry-notices'&&host.isConnected;
- let data={people:[],notices:[],punctuality:[]},filter='all',view='list',busy=false,requestId=null,requestFingerprint=null,anchor=null;
+ let data={people:[],notices:[],punctuality:[]},filter='all',view='list',busy=false,requestId=null,requestFingerprint=null,requestBatch=[],anchor=null;
  const states={pending:'Pendiente',running:'En ejecución',finished:'Finalizada',expired:'Tiempo cumplido',read:'Leído'};
  function now(){return anchor?anchor.ms+Math.max(0,performance.now()-anchor.mono):Date.now()}
  function stateOf(n){return n.state==='running'&&Date.parse(n.deadline)<=now()?'expired':n.state}
@@ -3131,7 +3136,7 @@ function atmEntryAdminMount(){
   const cards=items.map(p=>{
    const pending=p.status==='pending',noReason=p.status==='justify';
    const state=pending?'Autorización pendiente':noReason?'Bloqueado · sin justificación':p.status==='approved'?'Ingreso autorizado':'Justificación recibida';
-   return '<article class="an-card an-punct-card"><div class="an-row"><strong>'+esc(p.name||'PRUEBA')+'</strong><span class="an-punct-status">'+esc(state)+'</span></div><h2 style="color:#b94438">'+Number(p.minutes)+' min tarde</h2><p>Fecha: '+esc(p.work_day)+' · Entrada: '+esc(atmEntryTime(p.arrival))+'</p><p><strong>Justificación</strong><br>'+esc(p.justification||'Todavía no enviada')+'</p><p>'+(p.work_day===today?'Acceso: ':'Estado de ingreso de esa fecha: ')+(p.allowed?'Habilitado':'Bloqueado')+'</p>'+(pending?'<button type="button" class="an-primary" data-punc-approve="'+esc(p.user_id)+'" data-work-day="'+esc(p.work_day)+'">Autorizar ingreso</button>':'')+'</article>';
+   return '<article class="an-card an-punct-card"><div class="an-row"><strong>'+esc(p.name||'Empleado')+'</strong><span class="an-punct-status">'+esc(state)+'</span></div><h2 style="color:#b94438">'+Number(p.minutes)+' min tarde</h2><p>Fecha: '+esc(p.work_day)+' · Entrada: '+esc(atmEntryTime(p.arrival))+'</p><p><strong>Justificación</strong><br>'+esc(p.justification||'Todavía no enviada')+'</p><p>'+(p.work_day===today?'Acceso: ':'Estado de ingreso de esa fecha: ')+(p.allowed?'Habilitado':'Bloqueado')+'</p>'+(pending?'<button type="button" class="an-primary" data-punc-approve="'+esc(p.user_id)+'" data-work-day="'+esc(p.work_day)+'">Autorizar ingreso</button>':'')+'</article>';
   }).join('');
   return '<div class="an-list-heading"><strong>Justificaciones de asistencia</strong></div>'+cards;
  }
@@ -3142,20 +3147,20 @@ function atmEntryAdminMount(){
    '<button type="button" class="atm-ring-entry" data-atm-ring-open>'+ATM_RING_ICON+' Timbre ATM · PRUEBA</button>'+
   '<div class="an-stats">'+['pending','running','done'].map((k,i)=>'<button type="button" data-filter="'+k+'" class="'+(filter===k?'an-selected':'')+'"><strong class="an-'+k+'">'+counts[i]+'</strong><small>'+['Pendientes','En ejecución','Finalizadas'][i]+'</small></button>').join('')+'</div>'+
   '<button type="button" class="an-primary" data-action="create">＋ Nueva notificación</button><div class="an-list-heading"><strong>Notificaciones enviadas</strong><div><button type="button" class="an-link" data-filter="all">Todas</button><button type="button" class="an-link" data-action="refresh">↻ Actualizar</button></div></div>'+
-  '<div class="an-error" role="alert"></div>'+punctualityHTML()+'<div class="an-records">'+data.notices.filter(n=>filter==='all'||group(n)===filter).map(n=>'<button type="button" class="an-card" data-detail="'+esc(n.id)+'"><div class="an-row"><strong>'+esc(n.title)+'</strong><span class="an-status an-'+group(n)+'">'+esc(states[stateOf(n)]||n.state)+'</span></div><div class="an-meta"><span>'+esc(n.recipient||'PRUEBA')+'</span><span>'+(n.kind==='task'?Number(n.minutes)+' min':'Mensaje')+'</span></div>'+(group(n)==='running'?'<div class="an-bar"><i style="width:'+progress(n)+'%"></i></div>':'')+'</button>').join('')+'</div>';
+  '<div class="an-error" role="alert"></div>'+punctualityHTML()+'<div class="an-records">'+data.notices.filter(n=>filter==='all'||group(n)===filter).map(n=>'<button type="button" class="an-card" data-detail="'+esc(n.id)+'"><div class="an-row"><strong>'+esc(n.title)+'</strong><span class="an-status an-'+group(n)+'">'+esc(states[stateOf(n)]||n.state)+'</span></div><div class="an-meta"><span>'+esc(n.recipient||'Empleado')+'</span><span>'+(n.kind==='task'?Number(n.minutes)+' min':'Mensaje')+'</span></div>'+(group(n)==='running'?'<div class="an-bar"><i style="width:'+progress(n)+'%"></i></div>':'')+'</button>').join('')+'</div>';
   if(!q('.an-records').children.length)q('.an-records').innerHTML='<p>No hay notificaciones en esta categoría.</p>';
  }
  function renderCreate(n=null){
-  view=n?'edit':'create';requestId=null;requestFingerprint=null;host.dataset.edit=n?.id||'';
+  view=n?'edit':'create';requestId=null;requestFingerprint=null;requestBatch=[];host.dataset.edit=n?.id||'';
   const people=data.people;
   host.innerHTML='<div class="an-section-title"><button type="button" class="an-back" data-action="list" aria-label="Volver">‹</button><h1>'+(n?'Editar notificación':'Nueva notificación')+'</h1></div>'+
-  '<label>Destinatarios</label><div class="an-people"><button type="button" class="an-person" disabled>Todos</button>'+people.map(p=>'<button type="button" class="an-person '+(p.enabled?'an-selected':'')+'" data-person="'+esc(p.id)+'" '+(p.enabled?'aria-pressed="true"':'disabled')+'>'+esc(p.enabled?'PRUEBA':p.name)+'</button>').join('')+'</div><div class="an-pilot-note">En esta etapa solo PRUEBA puede recibir notificaciones.</div>'+
-  '<label>Tipo de notificación</label><div class="an-types"><button type="button" class="an-type" data-kind="info"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 6 9 7 9-7"/></svg><strong>Sin tiempo</strong><small>Mensaje · confirmar lectura</small></button><button type="button" class="an-type an-selected" data-kind="task"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></svg><strong>Con tiempo</strong><small>Tarea · tiempo de cumplimiento</small></button></div>'+
+  '<label>Destinatarios</label><div class="an-people"><button type="button" class="an-person" data-person="all" '+(n?'disabled':'')+' aria-pressed="false">Todos</button>'+people.map(p=>'<button type="button" class="an-person" data-person="'+esc(p.id)+'" '+(p.enabled?'aria-pressed="false"':'disabled')+'>'+esc(p.name||p.username)+'</button>').join('')+'</div>'+
+   '<label>Tipo de notificación</label><div class="an-types"><button type="button" class="an-type" data-kind="info"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 6 9 7 9-7"/></svg><strong>Sin tiempo</strong><small>Mensaje · confirmar lectura</small></button><button type="button" class="an-type an-selected" data-kind="task"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></svg><strong>Con tiempo</strong><small>Tarea · tiempo de cumplimiento</small></button></div>'+
   '<form class="an-form"><label for="an-title">Título</label><input id="an-title" name="title" maxlength="120" required><label for="an-message">Descripción</label><textarea id="an-message" name="message" maxlength="3000" rows="4" required></textarea>'+
   '<div class="an-duration"><label>Tiempo de cumplimiento</label><div class="an-minutes">'+[10,20,30,60].map(m=>'<button type="button" class="an-minute '+(m===20?'an-selected':'')+'" data-min="'+m+'">'+m+' min</button>').join('')+'</div><div class="an-custom"><input type="number" name="minutes" min="1" max="1440" value="20"><span>minutos · tiempo personalizado</span></div></div>'+
   '<label for="an-delivery">Entrega</label><select name="delivery" id="an-delivery"><option value="next">En el próximo ingreso</option><option value="scheduled">En el ingreso del día programado</option></select><input type="date" name="date" min="'+atmActualToday()+'" hidden style="margin-top:8px">'+
   '<div class="an-error" role="alert"></div><button type="submit" class="an-primary">'+(n?'Guardar cambios':'Enviar notificación')+'</button></form>';
-  host.dataset.kind=n?.kind||'task';host.dataset.recipient=n?.recipient_id||people.find(p=>p.enabled)?.id||'';
+  host.dataset.kind=n?.kind||'task';host.dataset.recipient=n?.recipient_id||'';
   host.querySelectorAll('[data-person]').forEach(x=>{const on=host.dataset.recipient===x.dataset.person;x.classList.toggle('an-selected',on);x.setAttribute('aria-pressed',String(on))});
   host.querySelectorAll('[data-kind]').forEach(x=>x.classList.toggle('an-selected',x.dataset.kind===host.dataset.kind));
   q('.an-duration').hidden=host.dataset.kind!=='task';q('[name="minutes"]').disabled=host.dataset.kind!=='task';
@@ -3170,9 +3175,9 @@ function atmEntryAdminMount(){
   const st=stateOf(n),p=st==='expired'?100:progress(n);
   const fmt=v=>v?atmEntryDate(v)+' · '+atmEntryTime(v):'—';
   host.innerHTML='<div class="an-section-title"><button type="button" class="an-back" data-action="list" aria-label="Volver">‹</button><h1>Seguimiento</h1></div><div class="an-card"><span class="an-'+group(n)+'">'+esc(states[st])+'</span><h2>'+esc(n.title)+'</h2><p>'+esc(n.message)+'</p><p>'+(n.kind==='task'?'Tiempo asignado: '+Number(n.minutes)+' minutos':'Confirmación de lectura')+'</p><p>Entrega: '+esc(n.deliver_on)+'</p><p>Enviada: '+esc(fmt(n.created_at))+'</p></div><h3>Control de cumplimiento</h3>'+
-  '<div class="an-card"><div class="an-row"><strong>'+esc(n.recipient||'PRUEBA')+'</strong><span class="an-'+group(n)+'">'+esc(states[st])+'</span></div>'+
+  '<div class="an-card"><div class="an-row"><strong>'+esc(n.recipient||'Empleado')+'</strong><span class="an-'+group(n)+'">'+esc(states[st])+'</span></div>'+
   (n.kind==='task'?'<div class="an-bar"><i style="width:'+p+'%"></i></div><div class="an-meta"><span>'+(st==='pending'?'Sin iniciar':st==='running'?'Tiempo restante: '+Math.max(0,Math.ceil((Date.parse(n.deadline)-now())/60000))+' min':st==='finished'?'Finalizada manualmente':'Tiempo cumplido')+'</span><span>'+p+'%</span></div><p>Inicio: '+esc(fmt(n.started_at))+'</p><p>Hora límite: '+esc(fmt(n.deadline))+'</p>'+(n.finished_at?'<p>Finalización: '+esc(fmt(n.finished_at))+'</p>':''):'<p>'+(n.read_at?'Lectura confirmada: '+esc(fmt(n.read_at)):'Lectura pendiente')+'</p>')+
-  '</div><div class="an-actions"><button type="button" class="an-edit" data-action="edit">Editar</button><button type="button" class="an-delete" data-action="delete">Eliminar</button></div><div class="an-confirm" hidden><strong>¿Eliminar esta notificación?</strong><p>Dejará de aparecer en PRUEBA y no bloqueará su agenda. Se conservará el registro interno de eliminación.</p><button type="button" class="an-delete" data-action="confirm-delete">Sí, eliminar</button><button type="button" class="an-link" data-action="cancel-delete">Cancelar</button></div><button type="button" class="an-primary" data-action="list">Volver a notificaciones</button><button type="button" class="an-link" data-action="refresh">↻ Actualizar seguimiento</button><div class="an-error" role="alert"></div>';
+  '</div><div class="an-actions"><button type="button" class="an-edit" data-action="edit">Editar</button><button type="button" class="an-delete" data-action="delete">Eliminar</button></div><div class="an-confirm" hidden><strong>¿Eliminar esta notificación?</strong><p>Dejará de aparecer para el destinatario y no bloqueará su agenda. Se conservará el registro interno de eliminación.</p><button type="button" class="an-delete" data-action="confirm-delete">Sí, eliminar</button><button type="button" class="an-link" data-action="cancel-delete">Cancelar</button></div><button type="button" class="an-primary" data-action="list">Volver a notificaciones</button><button type="button" class="an-link" data-action="refresh">↻ Actualizar seguimiento</button><div class="an-error" role="alert"></div>';
   host.dataset.detail=id;
  }
  async function refresh(returnDetail=false){
@@ -3190,7 +3195,7 @@ function atmEntryAdminMount(){
   const b=e.target.closest('button');if(!b||busy||!live())return;
   if(b.dataset.puncApprove){
    const p=(data.punctuality||[]).find(x=>x.user_id===b.dataset.puncApprove&&x.work_day===b.dataset.workDay&&x.status==='pending');if(!p)return;
-   if(!window.confirm('¿Autorizar el ingreso de '+(p.name||'PRUEBA')+'? El acceso quedará habilitado.'))return;
+   if(!window.confirm('¿Autorizar el ingreso de '+(p.name||'Empleado')+'? El acceso quedará habilitado.'))return;
    busy=true;b.disabled=true;const er=q('.an-error');er.textContent='';
    atmEntryRPC('admin_approve_punctuality',{user_id:p.user_id,work_day:p.work_day}).then(async result=>{
     if(!result.ok||!result.punctuality?.allowed)throw Error('No se confirmó la autorización.');
@@ -3231,14 +3236,15 @@ function atmEntryAdminMount(){
   const existing=data.notices.find(x=>x.id===host.dataset.edit),deliver_on=fd.get('delivery')==='scheduled'?String(fd.get('date')||''):atmActualToday();
   const error=q('.an-error');error.textContent='';
   if(!recipient||!title||!message||(kind==='task'&&(!Number.isInteger(minutes)||minutes<1||minutes>1440))||!deliver_on||(deliver_on<atmActualToday()&&deliver_on!==existing?.deliver_on)){error.textContent='Revisá los destinatarios, el contenido, el tiempo y la fecha.';return}
+  const selected=recipient==='all'?data.people.filter(p=>p.enabled).map(p=>p.id):[recipient];
+  if(!selected.length||selected.some(id=>!data.people.some(p=>p.id===id&&p.enabled))||(existing&&recipient==='all')){error.textContent='Seleccioná un destinatario válido.';return}
   const payload={recipient_id:recipient,title,message,kind,minutes:kind==='task'?minutes:null,deliver_on};
-  const fp=JSON.stringify(payload);if(fp!==requestFingerprint){requestFingerprint=fp;requestId=crypto.randomUUID()}
+  const fp=JSON.stringify({...payload,selected:[...selected].sort()});if(fp!==requestFingerprint){requestFingerprint=fp;requestId=crypto.randomUUID();requestBatch=selected.map(id=>({recipient_id:id,request_id:crypto.randomUUID()}))}
   busy=true;const submit=form.querySelector('[type="submit"]');submit.disabled=true;submit.textContent=existing?'Guardando…':'Enviando…';
   try{
-   const result=await atmEntryRPC(existing?'admin_update':'admin_create',existing?{...payload,id:existing.id,revision:Number(existing.revision)||0}:{...payload,request_id:requestId});if(!live())return;
-   const n=result.notice;if(!result.ok||!n)throw new Error('Envío no confirmado.');
-   const person=data.people.find(p=>p.id===recipient);
-   data.notices=[{...n,recipient:person?.name||'PRUEBA'},...data.notices.filter(x=>x.id!==n.id)];filter='all';renderList();
+   const result=await atmEntryRPC(existing?'admin_update':recipient==='all'?'admin_create_many':'admin_create',existing?{...payload,id:existing.id,revision:Number(existing.revision)||0}:recipient==='all'?{...payload,requests:requestBatch}:{...payload,request_id:requestId});if(!live())return;
+   const notices=recipient==='all'?result.notices:[result.notice];if(!result.ok||!Array.isArray(notices)||notices.length!==selected.length||notices.some(n=>!n?.id))throw Error('Envío no confirmado.');
+   const ids=new Set(notices.map(n=>n.id));data.notices=[...notices.map(n=>({...n,recipient:data.people.find(p=>p.id===n.recipient_id)?.name||'Empleado'})),...data.notices.filter(x=>!ids.has(x.id))];filter='all';renderList();
   }catch(err){if(live())error.textContent=err.message}
   finally{busy=false;if(submit.isConnected){submit.disabled=false;submit.textContent=existing?'Guardar cambios':'Enviar notificación'}}
  });
@@ -3247,14 +3253,14 @@ function atmEntryAdminMount(){
 }
 
 
-/* Administrative attendance: read-only pilot, no background polling. */
+/* Administrative attendance: confirmed records for operational users, no background polling. */
 function atmAttendanceAdminAllowed(account=me){return !!account?.uuid&&account.role==='admin'&&account.active!==false}
 const ATM_AA_CLOCK='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>';
 const ATM_AA_SECTIONS=[
  ['entries','Entradas y salidas','Registro de marcaciones por fecha.',ATM_AA_CLOCK],
  ['history','Historial de asistencia','Consultas diarias, semanales y mensuales.',ATM_NAV_CALENDAR],
  ['hours','Horas trabajadas','Tiempo acumulado por empleado.','<svg viewBox="0 0 24 24"><path d="M3 19h18M6 15V9M12 15V5M18 15v-4"/></svg>'],
- ['compliance','Cumplimiento de horarios','Llegadas tardías, salidas anticipadas y ausencias.',ATM_NAV_TASKS],
+ ['compliance','Cumplimiento de horarios','Llegadas tardías y marcaciones registradas.',ATM_NAV_TASKS],
  ['correction','Corrección de marcaciones','Ajustes administrativos con historial de cambios.','<svg viewBox="0 0 24 24"><path d="M4 20h4L20 8l-4-4L4 16zM14 6l4 4"/></svg>'],
  ['settings','Configuración de horarios','Horarios laborales y jornadas por empleado.','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v9h9"/></svg>']
 ];
@@ -3279,7 +3285,7 @@ function atmAttendanceAdminMount(){
  const host=document.createElement('div');host.className='atm-attendance-admin';host.dataset.owner=actor;main.replaceChildren(host);main.scrollTop=0;
  const live=()=>atmAttendanceAdminAllowed()&&String(me.uuid)===actor&&tab==='attendance'&&host.isConnected;
  const q=s=>host.querySelector(s);let section='',period='day',person='all',date=atmActualToday(),request=0;
- const people=()=>users.filter(u=>u.uuid&&u.role!=='admin'&&u.active!==false);
+ const people=()=>users.filter(u=>atmAttendanceIsDemo(u));
  const pilot=u=>atmAttendanceIsDemo(u);
  const dateLabel=d=>new Date(d+'T12:00:00Z').toLocaleDateString('es-SV',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long',year:'numeric'});
  const headHTML=name=>'<div class="aa-heading"><button type="button" class="aa-back" data-aa="back" aria-label="Volver">‹</button><h1>'+esc(name)+'</h1></div>';
@@ -3290,29 +3296,31 @@ function atmAttendanceAdminMount(){
   const info=ATM_AA_SECTIONS.find(s=>s[0]===key);if(!info)return;
   request++;section=key;
   if(key==='settings'){
-   host.innerHTML='<div class="aa-screen">'+headHTML(info[1])+'<div class="aa-card"><h2>Horario previsto del taller</h2><div class="aa-meta"><span>Marcación disponible</span><b>7:00 a. m.</b></div><div class="aa-meta"><span>Entrada establecida</span><b>8:00 a. m.</b></div><div class="aa-meta"><span>Salida opcional (lunes a viernes)</span><b>Desde las 5:00 p. m.</b></div><div class="aa-meta"><span>Salida opcional (sábado)</span><b>Desde las 12:00 m.</b></div><div class="aa-meta"><span>Cierre previsto</span><b>11:00 p. m.</b></div></div><p class="aa-note">Horario acordado para el futuro módulo. Actualmente solo está activa la marcación piloto de entrada de PRUEBA; las reglas de salida y la edición de horarios todavía no se han habilitado.</p></div>';main.scrollTop=0;return;
+   host.innerHTML='<div class="aa-screen">'+headHTML(info[1])+'<div class="aa-card"><h2>Horario previsto del taller</h2><div class="aa-meta"><span>Marcación disponible</span><b>7:00 a. m.</b></div><div class="aa-meta"><span>Entrada establecida</span><b>8:00 a. m.</b></div><div class="aa-meta"><span>Salida opcional (lunes a viernes)</span><b>Desde las 5:00 p. m.</b></div><div class="aa-meta"><span>Salida opcional (sábado)</span><b>Desde las 12:00 m.</b></div><div class="aa-meta"><span>Cierre previsto</span><b>11:00 p. m.</b></div></div><p class="aa-note">Horarios activos de entrada y salida. La edición de horarios todavía no está habilitada.</p></div>';main.scrollTop=0;return;
   }
-  if(key==='hours'||key==='correction'){
-   const body=key==='hours'?'Las horas trabajadas requieren una entrada y una salida confirmadas. La marcación de salida aún no está habilitada. No se calcularán jornadas ni se supondrá una hora de salida.':'La corrección de marcaciones aún no está habilitada. Los registros originales se conservan sin modificaciones.';
+  if(key==='correction'){
+   const body='La corrección de marcaciones aún no está habilitada. Los registros originales se conservan sin modificaciones.';
    host.innerHTML='<div class="aa-screen">'+headHTML(info[1])+'<div class="aa-card"><h2>Función pendiente</h2><p>'+esc(body)+'</p></div><button type="button" class="aa-query" data-aa-section="entries">Consultar entradas registradas</button></div>';main.scrollTop=0;return;
   }
   host.innerHTML='<div class="aa-screen">'+headHTML(info[1])+'<div class="aa-segments" aria-label="Período">'+[['day','Diario'],['week','Semanal'],['month','Mensual']].map(([k,n])=>'<button type="button" data-aa-period="'+k+'" aria-pressed="'+(period===k)+'" class="'+(period===k?'aa-selected':'')+'">'+n+'</button>').join('')+'</div>'+
-   '<label for="aa-person">Empleado</label><select id="aa-person"><option value="all">Todos los empleados</option>'+people().map(u=>'<option value="'+esc(u.uuid)+'">'+esc(u.name||u.username)+(pilot(u)?' (piloto)':' · no habilitado')+'</option>').join('')+'</select>'+
+   '<label for="aa-person">Empleado</label><select id="aa-person"><option value="all">Todos los empleados</option>'+people().map(u=>'<option value="'+esc(u.uuid)+'">'+esc(u.name||u.username)+'</option>').join('')+'</select>'+
    '<label for="aa-date">Fecha de referencia</label><input id="aa-date" type="date" max="'+atmActualToday()+'" value="'+esc(date)+'"><button type="button" class="aa-query" data-aa="query">Consultar registros</button>'+
-   '<p class="aa-note">Etapa piloto: únicamente PRUEBA registra entradas. Las demás cuentas no se consideran ausentes. La salida aún no está habilitada.</p><div class="aa-result" aria-live="polite"><p class="aa-empty">Elegí el período y consultá las marcaciones.</p></div></div>';
+   '<p class="aa-note">Se muestran entradas y salidas confirmadas. Los días sin marcación no se consideran automáticamente ausencias.</p><div class="aa-result" aria-live="polite"><p class="aa-empty">Elegí el período y consultá las marcaciones.</p></div></div>';
   if(!people().some(u=>String(u.uuid)===person))person='all';
   q('#aa-person').value=person;main.scrollTop=0;
  }
  function renderRows(result,range){
   if(!Array.isArray(result?.rows))throw Error('Respuesta de asistencia no reconocida.');
   const rows=result.rows.filter(r=>r?.arrived_at&&atmAALateMinutes(r.arrived_at)!==null&&r.work_day>=range.from&&r.work_day<=range.to);
-  const late=rows.filter(r=>atmAALateMinutes(r.arrived_at)>0),delay=late.reduce((t,r)=>t+atmAALateMinutes(r.arrived_at),0);
+  const late=rows.filter(r=>atmAALateMinutes(r.arrived_at)>0),delay=late.reduce((t,r)=>t+atmAALateMinutes(r.arrived_at),0),elapsed=r=>r.departed_at&&Date.parse(r.departed_at)>=Date.parse(r.arrived_at)?Math.floor((Date.parse(r.departed_at)-Date.parse(r.arrived_at))/60000):null,fmtHours=m=>Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min',complete=rows.filter(r=>elapsed(r)!==null);
   const head='<p class="aa-note">'+esc(dateLabel(range.from))+(range.to!==range.from?' — '+esc(dateLabel(range.to)):'')+'</p>';
   if(!rows.length){q('.aa-result').innerHTML=head+'<p class="aa-empty">No hay marcaciones de entrada registradas en este período. Esto no equivale a una ausencia.</p>';return;}
-  q('.aa-result').innerHTML=head+'<div class="aa-summary"><div class="aa-stat"><b>'+rows.length+'</b><small>Entradas</small></div><div class="aa-stat"><b>'+late.length+'</b><small>Tardías</small></div><div class="aa-stat"><b>'+delay+'</b><small>Min. tarde</small></div></div>'+rows.map(r=>{
+  const sums=new Map();for(const r of complete){const old=sums.get(r.user_id)||{name:r.display_name||'Empleado',minutes:0};old.minutes+=elapsed(r);sums.set(r.user_id,old)}
+  const hours=section==='hours'?'<div class="aa-card"><h2>Tiempo entre entrada y salida</h2><p><strong>'+fmtHours(complete.reduce((s,r)=>s+elapsed(r),0))+'</strong> · '+complete.length+' jornadas completas</p>'+[...sums.values()].map(r=>'<div class="aa-meta"><span>'+esc(r.name)+'</span><b>'+fmtHours(r.minutes)+'</b></div>').join('')+'<p>Sin descontar pausas; no equivale a horas netas de nómina.</p></div>':'';
+  q('.aa-result').innerHTML=head+hours+'<div class="aa-summary"><div class="aa-stat"><b>'+rows.length+'</b><small>Entradas</small></div><div class="aa-stat"><b>'+late.length+'</b><small>Tardías</small></div><div class="aa-stat"><b>'+delay+'</b><small>Min. tarde</small></div></div>'+rows.map(r=>{
    const diff=atmAALateMinutes(r.arrived_at),label=diff>0?diff+' min tarde':diff<0?Math.abs(diff)+' min antes':'A tiempo';
-   return '<div class="aa-card"><div class="aa-meta"><h2>'+esc(r.display_name||'PRUEBA')+'</h2><span class="aa-status '+(diff>0?'late':'')+'">'+esc(label)+'</span></div><p>'+esc(dateLabel(r.work_day))+'</p><div class="aa-meta"><span>Entrada</span><b>'+esc(atmEntryTime(r.arrived_at))+'</b></div><div class="aa-meta"><span>Salida</span><b>No habilitada</b></div><div class="aa-meta"><span>Marcación</span><b>'+esc(r.method==='pilot_pin'?'PIN de prueba':'Huella simulada')+'</b></div>'+(r.punctuality?.justification?'<p><strong>Justificación:</strong> '+esc(r.punctuality.justification)+'</p>':'')+(r.punctuality?.status==='pending'?'<p><strong>Acceso bloqueado · pendiente de autorización</strong></p>':r.punctuality?.status==='approved'?'<p>Ingreso autorizado</p>':'')+'</div>';
-  }).join('')+'<p class="aa-note">Puntualidad calculada respecto a las 8:00 a. m., en minutos enteros del reloj local. No se estiman horas laborales ni ausencias.</p>';
+   return '<div class="aa-card"><div class="aa-meta"><h2>'+esc(r.display_name||'Empleado')+'</h2><span class="aa-status '+(diff>0?'late':'')+'">'+esc(label)+'</span></div><p>'+esc(dateLabel(r.work_day))+'</p><div class="aa-meta"><span>Entrada</span><b>'+esc(atmEntryTime(r.arrived_at))+'</b></div><div class="aa-meta"><span>Salida</span><b>'+(r.departed_at?esc(atmEntryTime(r.departed_at)):'Sin registrar')+'</b></div>'+(elapsed(r)!==null?'<div class="aa-meta"><span>Tiempo transcurrido</span><b>'+fmtHours(elapsed(r))+'</b></div>':'')+'<div class="aa-meta"><span>Marcación</span><b>'+esc(r.method==='pilot_pin'?'PIN':'Huella simulada')+'</b></div>'+(r.punctuality?.justification?'<p><strong>Justificación:</strong> '+esc(r.punctuality.justification)+'</p>':'')+(r.punctuality?.status==='pending'?'<p><strong>Acceso bloqueado · pendiente de autorización</strong></p>':r.punctuality?.status==='approved'?'<p>Ingreso autorizado</p>':'')+'</div>';
+  }).join('')+'<p class="aa-note">Puntualidad respecto a las 8:00 a. m. El tiempo transcurrido solo se calcula si hay entrada y salida confirmadas; no se estiman ausencias ni horas netas.</p>';
  }
  function invalidate(){request++;const result=q('.aa-result'),b=q('[data-aa="query"]');if(result)result.innerHTML='<p class="aa-empty">Consultá los registros para este filtro.</p>';if(b){b.disabled=false;b.textContent='Consultar registros'}}
  host.addEventListener('click',async e=>{
@@ -5194,7 +5202,7 @@ function atmRequireLogin(){
  clearTimeout(cloud.writeTimer);clearTimeout(refreshTimeout);
  cloud.ready=false;cloud.retryPaused=true;
  error='La sesión finalizó. Volvé a ingresar; tus avisos pendientes se conservaron en este teléfono.';
- me=null;atmPilotBootForget();busyStatus('');render();
+ me=null;atmEntryState=null;atmPilotBootForget();busyStatus('');render();
  // No invalidar la sesión almacenada por un fallo temporal de red.
  cloud.expiring=false;
 }
@@ -5362,7 +5370,7 @@ const ATM_RING_URL=ATM_URL+'/functions/v1/atm-ring';
 const ATM_RING_ICON='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4M3 4 1 8M21 4l2 4"/></svg>';
 let atmRingAdmin=null,atmRingAdminTimer=null,atmRingActive=null,atmRingTimer=null,atmRingPoll=null,atmRingAudio=null,atmRingOsc=null,atmRingAckBusy=false,atmRingEpoch=0,atmRingOwner=null;
 function atmRingAdminAllowed(){return !!me?.uuid&&me.role==='admin'&&me.active!==false}
-function atmRingEmployeeAllowed(){return atmAttendanceIsDemo()}
+function atmRingEmployeeAllowed(){return !!me?.uuid&&me.role==='employee'&&me.active!==false&&String(me.username||'').trim().toLowerCase()==='prueba'}
 async function atmRingCall(action,fields={}){
  const admin=['admin_state','admin_send','admin_cancel'].includes(action);
  if(!(admin?atmRingAdminAllowed():atmRingEmployeeAllowed())||!cloud.sb)throw Error('Timbre no disponible para esta cuenta.');
@@ -5522,7 +5530,7 @@ async function atmPunctPush(kind,p){
   const result=await atmPushCall('attendance',{kind,user_id:p.user_id,work_day:p.work_day});
   if(!result?.ok)throw Error('Push no confirmado');
    const deliveries=result.results||[];
-   if(me?.role==='admin'&&kind==='approval'&&!deliveries.some(x=>Number(x.sent)>0||Number(x.already)>0))notify(deliveries.some(x=>x.queued||Number(x.failed)>0)?'Ingreso autorizado. Aviso push pendiente de reintento.':'Ingreso autorizado. PRUEBA no tiene un dispositivo con notificaciones confirmadas.');
+   if(me?.role==='admin'&&kind==='approval'&&!deliveries.some(x=>Number(x.sent)>0||Number(x.already)>0))notify(deliveries.some(x=>x.queued||Number(x.failed)>0)?'Ingreso autorizado. Aviso push pendiente de reintento.':'Ingreso autorizado. El destinatario no tiene un dispositivo con notificaciones confirmadas.');
  }catch(e){console.warn('Registro de asistencia confirmado; aviso push pendiente.',e.message);if(me?.role==='admin')notify('Ingreso autorizado. No se pudo confirmar el envío del aviso push.');}
 }
 async function atmPunctAdminRefresh(){
@@ -5672,7 +5680,7 @@ async function cloudLogin(username,password){error='';if(String(username||'').tr
  }catch(e){console.error('Acceso fallido',e);error=e.message||'No se pudo iniciar sesión.';busyStatus('');render();}
  finally{cloud.sessionRestoring=false;if(!me&&atmPilotBootMode()){atmPilotBootSet();render()}}}
 async function cloudAfterLogin(id,explicitLogin=false){const {data,error:e}=await cloud.sb.from('atm_profiles').select('*').eq('user_id',id).maybeSingle();if(e||!data?.active)throw e||new Error('La cuenta no está activa');
- cloud.userIds.set(id,1);atmRingReset();me={uuid:id,id:1,username:data.username,name:data.display_name,role:data.role,active:data.active,is_master:data.is_master};
+ cloud.userIds.set(id,1);atmRingReset();atmEntryState=null;atmAttendanceMemory.clear();me={uuid:id,id:1,username:data.username,name:data.display_name,role:data.role,active:data.active,is_master:data.is_master};
  tab='calendar';day=initialWorkDay;week=initialWorkDay;filter='all';employee=null;thread=null;ctx=null;dialog=null;draft='';cloud.ready=false;loadUIReadState();cloud.retryPaused=false;cloud.expiring=false;
  // Validate the current day's server-confirmed attendance on login, without a visual replay.
  atmPilotBootProfile();
@@ -5686,7 +5694,7 @@ async function cloudAfterLogin(id,explicitLogin=false){const {data,error:e}=awai
  setTimeout(()=>{atmPushOnLogin();atmRingOnLogin();if(me?.role==='admin')atmPunctAdminRefresh()},0);
  const params=new URLSearchParams(location.search),noticeId=params.get('aviso'),workId=params.get('trabajo');
  let opened=false;
- if(params.has('asistencia')&&me.role==='admin'){tab='entry-notices';thread=null;employee=null;ctx=null;dialog=null;draft='';render();opened=true;}
+ if(params.has('asistencia')&&me.role==='admin'){tab=params.get('asistencia')==='departure'?'attendance':'entry-notices';thread=null;employee=null;ctx=null;dialog=null;draft='';render();opened=true;}
  else if(noticeId){
   const item=messages.find(x=>x.uuid===noticeId);
   if(item){
