@@ -959,8 +959,9 @@ try{
  const hint=JSON.parse(localStorage.getItem('atm_pilot_boot_v1')||'null');
  const known=hint?.owner===id||!!localStorage.getItem('atm_exit_pilot_v1:'+id)||String(user?.user_metadata?.username||'').trim().toLowerCase()==='prueba'||String(user?.email||'').split('@')[0].trim().toLowerCase()==='prueba';
  if(!known)return;
- // PRUEBA temporary replay mode: every cold restart starts in attendance colors.
- document.documentElement.dataset.atmPilotBoot='entry';
+ // Visual hint only: the daily entry is always verified against the server.
+ const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/El_Salvador',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ document.documentElement.dataset.atmPilotBoot=hint?.owner===id&&hint.readyDay===today?'agenda':'entry';
 }catch(_){}
 })();</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><link href="./manifest.webmanifest" rel="manifest"/><meta content="#0e604d" name="theme-color"/></head><body><div id="atm-pilot-boot" role="status" aria-label="Cargando ATM Manager"><span class="atm-pilot-loader" aria-hidden="true"></span></div><div id="app"><div class="header" id="head"></div><div class="content" id="main"></div><div class="nav" id="nav"></div><div id="atm-pull-refresh" class="atm-pull-indicator" role="status" aria-live="polite" aria-hidden="true"><span class="atm-pull-symbol">↓</span><span class="atm-pull-label">Deslizá para actualizar</span></div><div id="overlay"></div><div class="floattrash" id="trash">🗑</div><div class="toast" id="toast"></div></div>
 <script>
@@ -1830,10 +1831,11 @@ function atmPilotBootRemember(readyDay){
   localStorage.setItem('atm_pilot_boot_v1',JSON.stringify({owner,readyDay:readyDay===undefined?(old?.owner===owner?old.readyDay||'':''):readyDay}));
  }catch(_){}
 }
-function atmPilotBootProfile(explicitLogin){
+function atmPilotBootProfile(){
  if(!atmAttendanceIsDemo()){atmPilotBootForget();return}
- atmPilotBootSet('entry');
- atmPilotBootRemember(explicitLogin?'':undefined);
+ const hint=atmPilotBootHint();
+ atmPilotBootSet(hint?.owner===String(me.uuid)&&hint.readyDay===atmActualToday()?'agenda':'entry');
+ atmPilotBootRemember();
 }
 function atmRestoreViewHTML(){return atmPilotBootMode()?'':'<div role="status" aria-live="polite" style="padding:30px 20px;text-align:center;color:#19513a;font-size:15px">Recuperando sesión de ATM Manager…</div>'}
 function atmReconnectHTML(){
@@ -2082,7 +2084,6 @@ if(atmTaskDialogType(dialog.type)){
  (me?.uuid&&atmReadDeniedNotices(me.uuid)?.length?'<button class="opt" data-a="atm-denied-open"><span class="ico">📥</span><span><strong>Avisos no entregados ('+atmReadDeniedNotices(me.uuid).length+')</strong><small>Respaldados en este teléfono · revisar y exportar</small></span></button>':'')+
  (me?.role==='admin'&&atmReadHeldCopies(me.uuid)?.length?'<button class="opt" data-a="atm-held-copies-open"><span class="ico">📖</span><span><strong>Copias de bitácoras resguardadas ('+atmReadHeldCopies(me.uuid).length+')</strong><small>Solo en este dispositivo · exportar respaldo</small></span></button>':'')+
  (me?.role==='admin'?'<button class="opt" data-a="openusers"><span class="ico">👤</span><span><strong>Usuarios</strong></span></button><button class="opt" data-a="atm-cleanup-open"><span class="ico">🧹</span><span><strong>Limpiar historial</strong><small>Seleccionar fechas y consultar registros</small></span></button>':'')+
- (atmAttendanceIsDemo()?'<button class="opt" data-a="atm-attendance-replay"><span class="ico">◎</span><span><strong>Repetir marcación de prueba</strong><small>Repetir la animación de ingreso</small></span></button>':'')+
  '<button class="opt atm-menu-logout" data-a="logout"><span class="ico">↪</span><span><strong>Cerrar sesión</strong></span></button>';
 }
 else if(dialog.type==='atm-denied-notices'){
@@ -2729,15 +2730,15 @@ function atmEntryPilotMist(canvas){
   }
  };
 }
-function atmAttendanceSync(force=false){
+function atmAttendanceSync(){
  if(atmExitScreen){if(!atmAttendanceIsDemo()||atmExitScreen.dataset.owner!==String(me.uuid))atmExitRemove();else return;}
  if(!atmAttendanceIsDemo()){atmAttendanceRemove();atmAttendanceMemory.clear();return}
- if(atmAttendanceScreen&&atmAttendanceScreen.dataset.owner!==String(me.uuid))atmAttendanceRemove();
- if(atmAttendanceScreen)return;
  const actor=String(me.uuid),dayKey=atmAttendanceKey();
- if(!force&&atmAttendanceMemory.has(dayKey))return;
+ if(atmAttendanceScreen&&(atmAttendanceScreen.dataset.owner!==actor||atmAttendanceScreen.dataset.dayKey!==dayKey))atmAttendanceRemove();
+ if(atmAttendanceScreen||atmAttendanceMemory.has(dayKey))return;
+ if(atmQrScreen)return;
  const screen=document.createElement('section');
- screen.id='atm-attendance-demo';screen.dataset.owner=actor;screen.dataset.stage='ready';screen.dataset.page='loading';screen.dataset.bootLight=!force&&atmPilotBootMode()==='agenda'?'1':'0';
+ screen.id='atm-attendance-demo';screen.dataset.owner=actor;screen.dataset.dayKey=dayKey;screen.dataset.stage='ready';screen.dataset.page='loading';screen.dataset.bootLight=atmPilotBootMode()==='agenda'?'1':'0';
  screen.setAttribute('aria-label','Control de entrada');screen.setAttribute('role','dialog');screen.setAttribute('aria-modal','true');
  screen.innerHTML='<section class="atd-page atd-entry"><div class="atd-brand">ATM Manager</div><div class="atd-subtitle">AUTOMOTRIZ MEDINA SV</div><div class="atd-greeting"></div><div class="atd-date"></div><div class="atd-clock"></div><div class="atd-schedule">Horario de entrada: 8:00 a. m.</div>'+
  '<button type="button" class="atd-scan" aria-label="Mantené presionada la huella para registrar la entrada"><span class="atd-percent" aria-hidden="true">0%</span><canvas class="atd-mist" width="240" height="240" aria-hidden="true"></canvas><span class="atd-wave"></span><span class="atd-wave atd-wave2"></span><span class="atd-wave atd-wave3"></span><svg viewBox="0 0 240 240" class="atd-rings" aria-hidden="true" fill="none">'+
@@ -2769,8 +2770,6 @@ function atmAttendanceSync(force=false){
   if(mistUnavailable||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
   try{if(!mist){mist=atmEntryPilotMist(q('.atd-mist'));if(!mist){mistUnavailable=true;return}}mist.paint(t,p)}catch(_){clearMist();mistUnavailable=true;mist=null}
  }
- // Temporary visual replay: once the daily arrival exists, a repeat must not rewrite it.
- let replayExistingArrival=false;
  const live=()=>atmAttendanceScreen===screen&&atmAttendanceIsDemo()&&String(me.uuid)===actor&&!controller.signal.aborted;
  const later=(fn,ms)=>{clearTimeout(atmAttendanceTimer);atmAttendanceTimer=setTimeout(()=>{if(live())fn()},ms)};
  const nowServer=()=>serverAnchor?serverAnchor.ms+Math.max(0,performance.now()-serverAnchor.mono):Date.now();
@@ -2799,7 +2798,7 @@ function atmAttendanceSync(force=false){
  function showPin(){pin='';drawPin();q('.atd-pinerror').textContent='';show('pin')}
  function leave(){
   if(!live())return;
-  if(!punctuality?.allowed)return;atmAttendanceMemory.add(atmAttendanceKey());atmPilotBootRemember(atmActualToday());
+  if(!punctuality?.allowed)return;if(atmAttendanceKey()!==dayKey){atmAttendanceRemove();atmAttendanceSync();return}atmAttendanceMemory.clear();atmAttendanceMemory.add(dayKey);atmPilotBootRemember(atmActualToday());
   atmPilotBootSet(!cloud.ready?'agenda':'');atmAttendanceRemove();tab='calendar';thread=null;employee=null;ctx=null;dialog=null;draft='';render();if(!cloud.ready&&!cloud.loading)cloudLoad().then(ok=>{if(ok)atmDeliverPending()});
  }
  function mergeRows(data){
@@ -2917,7 +2916,7 @@ function atmAttendanceSync(force=false){
  },opts);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkApproval()},opts);
  navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.type==='atm-attendance-changed')checkApproval()},opts);
- function admitted(data,visualReplay=false){
+ function admitted(data){
   sync(data);rows=data.pending||[];
   if(!punctuality||!punctuality.allowed||['warning','approved','justified'].includes(punctuality.status)){if(!punctuality)throw Error('No se pudo validar el control de puntualidad.');showPunctuality();return;}
   const extra=q('.atd-extra'),m=Number(punctuality.minutes),st=punctuality.status;
@@ -2931,10 +2930,6 @@ function atmAttendanceSync(force=false){
   if(!live()||busy)return;
   release();draw(1);scan.disabled=true;screen.dataset.stage='checking';setBusy(true);q('.atd-entry-error').textContent='';
   try{
-   if(replayExistingArrival&&dayKey===atmAttendanceKey()){
-    // Replay only the presentation. The confirmed first arrival stays unchanged.
-    admitted({arrival,pending:rows,failures,punctuality},true);return;
-   }
    const data=await atmEntryRPC('scan');if(!live())return;sync(data);
    if(data.outcome==='accepted'){admitted(data);return}
    if(!['error','pin'].includes(data.outcome))throw new Error('Resultado no reconocido.');
@@ -3009,12 +3004,11 @@ function atmAttendanceSync(force=false){
    const data=await atmEntryRPC('state');if(!live())return;sync(data);rows=data.pending||[];
    if(arrival&&!punctuality)throw Error('No se pudo validar el control de puntualidad.');
    if(arrival&&punctuality&&!punctuality.allowed){showPunctuality();return;}
-   if(!force&&arrival){
+   if(arrival){
     if(data.can_continue){leave();return}
     showNotices();return;
    }
-   replayExistingArrival=!!(force&&arrival&&dayKey===atmAttendanceKey());
-   if(!replayExistingArrival&&failures>=3)showPin();else{show('entry');ready()}
+   if(failures>=3)showPin();else{show('entry');ready()}
   }catch(e){if(live()){q('.atd-loading-indicator').hidden=true;q('.atd-loading-message').textContent='No se pudo cargar la marcación. '+e.message;q('.atd-retry').hidden=false}}
   finally{if(live())setBusy(false)}
  }
@@ -3022,28 +3016,15 @@ function atmAttendanceSync(force=false){
  controller.signal.addEventListener('abort',()=>{release();clearInterval(taskTick);clearInterval(approvalPoll);pin='';rows=[]},{once:true});
  load();
 }
-root.addEventListener('click',event=>{
- const b=event.target.closest('[data-a="atm-attendance-replay"]');
- if(!b||!atmAttendanceIsDemo())return;
- event.preventDefault();event.stopImmediatePropagation();closeDialog();atmAttendanceSync(true);
-},true);
-// Android may keep an installed PWA alive when it is closed to the home screen.
-// Replay once on its return to the foreground, not on ordinary renders.
-let atmPilotWasHidden=false;
-function atmPilotReplayOnResume(){
- if(!atmAttendanceIsDemo()||atmAttendanceScreen||atmExitScreen||atmQrScreen)return;
- atmAttendanceSync(true);
+// Recheck the local calendar day on foreground return/rollover; an already
+// admitted day never replays the fingerprint. The first state for a new day is server-confirmed.
+function atmPilotCheckDailyEntry(){
+ if(!document.hidden&&atmAttendanceIsDemo())atmAttendanceSync();
 }
-document.addEventListener('visibilitychange',()=>{
- if(document.hidden){atmPilotWasHidden=atmAttendanceIsDemo();return}
- const replay=atmPilotWasHidden;atmPilotWasHidden=false;
- if(replay)atmPilotReplayOnResume();
- else if(atmAttendanceIsDemo())atmAttendanceSync();
-});
-window.addEventListener('pageshow',event=>{
- if(!event.persisted)return;
- atmPilotWasHidden=false;atmPilotReplayOnResume();
-});
+document.addEventListener('visibilitychange',atmPilotCheckDailyEntry);
+window.addEventListener('pageshow',atmPilotCheckDailyEntry);
+// Local-only date check; no additional RPC while the same day is admitted or a gate is open.
+setInterval(atmPilotCheckDailyEntry,30000);
 
 
 /* Temporary PRUEBA checkout. No RPCs, no real biometric authentication, no cloud writes. */
@@ -5543,9 +5524,9 @@ async function cloudLogin(username,password){error='';if(String(username||'').tr
 async function cloudAfterLogin(id,explicitLogin=false){const {data,error:e}=await cloud.sb.from('atm_profiles').select('*').eq('user_id',id).maybeSingle();if(e||!data?.active)throw e||new Error('La cuenta no está activa');
  cloud.userIds.set(id,1);me={uuid:id,id:1,username:data.username,name:data.display_name,role:data.role,active:data.active,is_master:data.is_master};
  tab='calendar';day=initialWorkDay;week=initialWorkDay;filter='all';employee=null;thread=null;ctx=null;dialog=null;draft='';cloud.ready=false;loadUIReadState();cloud.retryPaused=false;cloud.expiring=false;
- // Temporary PRUEBA replay for every login and restored session; does not rewrite a confirmed arrival.
- atmPilotBootProfile(explicitLogin);
- atmAttendanceSync(atmAttendanceIsDemo());
+ // Validate the current day's server-confirmed attendance on login, without a visual replay.
+ atmPilotBootProfile();
+ atmAttendanceSync();
  const recovered=await cloudLoad();
  if(!recovered)render();
  if(!atmAttendanceScreen)atmPilotBootSet();
