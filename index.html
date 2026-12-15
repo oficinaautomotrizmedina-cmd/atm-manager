@@ -3142,12 +3142,13 @@ function atmEntryAdminMount(){
  function progress(n){if(!n.started_at)return 0;const from=Date.parse(n.started_at),end=Date.parse(n.deadline),until=n.finished_at?Date.parse(n.finished_at):now();return Math.max(0,Math.min(100,Math.floor((until-from)/(end-from)*100)))}
  function refreshCount(){atmEntryAdminPending=data.notices.filter(n=>group(n)==='pending').length;atmPunctAdminPending=(data.punctuality||[]).filter(n=>n.status==='pending').length;if(live())atmRenderBottomNavigation()}
  function punctualityHTML(){
-  const items=(data.punctuality||[]).filter(p=>p.justification_at||p.minutes>=15);
+  const today=atmActualToday();
+  const items=(data.punctuality||[]).filter(p=>p.justification_at||(p.minutes>=15&&p.work_day===today));
   if(!items.length)return '';
   const cards=items.map(p=>{
    const pending=p.status==='pending',noReason=p.status==='justify';
    const state=pending?'Autorización pendiente':noReason?'Bloqueado · sin justificación':p.status==='approved'?'Ingreso autorizado':'Justificación recibida';
-   return '<article class="an-card an-punct-card"><div class="an-row"><strong>'+esc(p.name||'PRUEBA')+'</strong><span class="an-punct-status">'+esc(state)+'</span></div><h2 style="color:#b94438">'+Number(p.minutes)+' min tarde</h2><p>Fecha: '+esc(p.work_day)+' · Entrada: '+esc(atmEntryTime(p.arrival))+'</p><p><strong>Justificación</strong><br>'+esc(p.justification||'Todavía no enviada')+'</p><p>Acceso: '+(p.allowed?'Habilitado':'Bloqueado')+'</p>'+(pending?'<button type="button" class="an-primary" data-punc-approve="'+esc(p.user_id)+'" data-work-day="'+esc(p.work_day)+'">Autorizar ingreso</button>':'')+'</article>';
+   return '<article class="an-card an-punct-card"><div class="an-row"><strong>'+esc(p.name||'PRUEBA')+'</strong><span class="an-punct-status">'+esc(state)+'</span></div><h2 style="color:#b94438">'+Number(p.minutes)+' min tarde</h2><p>Fecha: '+esc(p.work_day)+' · Entrada: '+esc(atmEntryTime(p.arrival))+'</p><p><strong>Justificación</strong><br>'+esc(p.justification||'Todavía no enviada')+'</p><p>'+(p.work_day===today?'Acceso: ':'Estado de ingreso de esa fecha: ')+(p.allowed?'Habilitado':'Bloqueado')+'</p>'+(pending?'<button type="button" class="an-primary" data-punc-approve="'+esc(p.user_id)+'" data-work-day="'+esc(p.work_day)+'">Autorizar ingreso</button>':'')+'</article>';
   }).join('');
   return '<div class="an-list-heading"><strong>Justificaciones de asistencia</strong></div>'+cards;
  }
