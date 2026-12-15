@@ -1,0 +1,38 @@
+plugins { id 'com.android.application'; id 'com.google.gms.google-services' }
+android {
+    namespace 'sv.medina.atm.timbrepilot'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'sv.medina.atm.timbrepilot'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0-piloto'
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    sourceSets.main.res.srcDir(layout.buildDirectory.dir('generated/ring-res'))
+}
+dependencies { implementation 'com.google.firebase:firebase-messaging:25.0.1' }
+// Five seconds of an original 160 ms / 150 ms pulsed tone; no third-party asset.
+tasks.register('generateRingSound') {
+    def out = layout.buildDirectory.file('generated/ring-res/raw/atm_beep.wav')
+    outputs.file(out)
+    doLast {
+        def f=out.get().asFile; f.parentFile.mkdirs()
+        int rate=16000, samples=rate*5
+        f.withOutputStream { raw ->
+            def d=new DataOutputStream(raw)
+            def le32={int x -> d.writeInt(Integer.reverseBytes(x))}
+            def le16={int x -> d.writeShort(Short.reverseBytes((short)x))}
+            d.writeBytes('RIFF'); le32(36+samples*2); d.writeBytes('WAVEfmt '); le32(16)
+            le16(1); le16(1); le32(rate); le32(rate*2); le16(2); le16(16)
+            d.writeBytes('data'); le32(samples*2)
+            for(int i=0;i<samples;i++){
+                double t=i/(double)rate, phase=t%0.31
+                double env=phase>=0.16?0:Math.min(1,Math.min(phase/0.008,(0.16-phase)/0.012))
+                le16((int)(8500*env*Math.sin(2*Math.PI*1730*t)))
+            }
+        }
+    }
+}
+tasks.named('preBuild').configure { dependsOn tasks.named('generateRingSound') }
