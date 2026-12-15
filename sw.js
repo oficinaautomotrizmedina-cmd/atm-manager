@@ -1,4 +1,4 @@
-const CACHE='atm-manager-shell-v32';
+const CACHE='atm-manager-shell-v33';
 self.addEventListener('install',event=>{self.skipWaiting()});
 self.addEventListener('activate',event=>{event.waitUntil(self.clients.claim())});
 self.addEventListener('fetch',event=>{
@@ -21,7 +21,13 @@ self.addEventListener('push',event=>{
  let data={title:'ATM Manager',body:'Tenés un nuevo aviso.',url:self.registration.scope};
  try{if(event.data)data={...data,...event.data.json()}}catch(_){if(event.data)data.body=event.data.text()}
  const options={body:String(data.body||'Tenés un nuevo aviso.').slice(0,220),icon:'./icon-192.png',badge:'./icon-192.png',tag:data.tag||undefined,renotify:false,data:{url:data.url||self.registration.scope},vibrate:[200,100,200]};
- event.waitUntil(self.registration.showNotification(data.title||'ATM Manager',options));
+ event.waitUntil((async()=>{
+  await self.registration.showNotification(data.title||'ATM Manager',options);
+  if(String(data.tag||'').startsWith('atm-attendance-')){
+   const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+   for(const client of clients)client.postMessage({type:'atm-attendance-changed'});
+  }
+ })());
 });
 self.addEventListener('notificationclick',event=>{
  event.notification.close();
