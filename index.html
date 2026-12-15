@@ -5388,7 +5388,7 @@ async function atmRingAdminOpen(){
  if(!atmRingAdminAllowed())return;
  atmRingStyles();atmRingAdminClose();
  const actor=me.uuid,host=document.createElement('div');host.id='atm-ring-admin';host.setAttribute('role','dialog');host.setAttribute('aria-modal','true');host.setAttribute('aria-label','Timbre ATM');
- host.innerHTML='<article><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h2>'+ATM_RING_ICON+' Timbre ATM</h2><button class="ar-close" data-ar="close" aria-label="Cerrar">×</button></div><p>Destinatario: <strong>PRUEBA</strong></p><label class="ar-mode"><input name="ar-mode" type="radio" value="continuous" checked><span><strong>Continuo</strong><br>Hasta que abra la aplicación.</span></label><label class="ar-mode"><input name="ar-mode" type="radio" value="cycles"><span><strong>5 segundos cada minuto</strong><br>Se repite hasta que abra la aplicación.</span></label><div class="ar-state" aria-live="polite">Consultando estado…</div><button class="ar-send" data-ar="send" disabled>Enviar timbre</button><button class="ar-stop" data-ar="stop" hidden>Cancelar timbre</button><p>Si la app está cerrada, el teléfono controla el sonido de la notificación. El timbre vence a los 10 minutos.</p></article>';
+ host.innerHTML='<article><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h2>'+ATM_RING_ICON+' Timbre ATM</h2><button class="ar-close" data-ar="close" aria-label="Cerrar">×</button></div><p>Destinatario: <strong>PRUEBA</strong></p><label class="ar-mode"><input name="ar-mode" type="radio" value="continuous" checked><span><strong>Continuo</strong><br>Hasta que abra la aplicación.</span></label><label class="ar-mode"><input name="ar-mode" type="radio" value="cycles"><span><strong>5 segundos cada minuto</strong><br>Se repite hasta que abra la aplicación.</span></label><div class="ar-state" aria-live="polite">Consultando estado…</div><button class="ar-send" data-ar="send" disabled>Enviar timbre</button><button class="ar-stop" data-ar="stop" hidden>Cancelar timbre</button><p>Con ATM cerrado, el modo continuo reenvía el aviso cada 20 segundos y el intermitente cada minuto. Android controla el sonido del aviso. Vence a los 10 minutos.</p></article>';
  document.body.append(host);atmRingAdmin=host;
  const q=s=>host.querySelector(s);
  let call=null,busy=false,hasState=false,sequence=0;
@@ -5399,7 +5399,9 @@ async function atmRingAdminOpen(){
   const active=call?.status==='active'&&Date.parse(call.expires_at)>Date.now();
   const states={active:'Esperando que abra la app',acknowledged:'Aplicación abierta',cancelled:'Timbre cancelado',expired:'Timbre vencido'};
   const registered=Number(data.registered||0),delivered=Number(call?.sent||0);
-  q('.ar-state').textContent=(call?(states[call.status]||'Estado no disponible')+(active?(delivered?' · Push enviado':' · Envío pendiente'):''):'Sin timbre activo')+' · '+(registered?registered+' dispositivo(s) registrado(s)':'PRUEBA debe activar las notificaciones en su teléfono.');
+  const confirmed=Number(call?.received_attempt||0)>0;
+  const receiver=confirmed?(call.received_context==='background'?'Recibido con ATM en segundo plano':'Recibido con ATM abierto')+(call.received_at?' · '+new Date(call.received_at).toLocaleTimeString('es-SV',{timeZone:'America/El_Salvador',hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true}):''):(delivered?'Enviado al servicio push; teléfono aún sin confirmar':'Envío pendiente');
+  q('.ar-state').textContent=(call?(states[call.status]||'Estado no disponible')+' · '+receiver+(active?' · Intentos: '+Number(call.attempts||0):''):'Sin timbre activo')+' · '+(registered?registered+' dispositivo(s) registrado(s)':'PRUEBA debe activar las notificaciones en su teléfono.');
   q('.ar-send').hidden=!!active;q('.ar-send').disabled=busy||registered===0;
   q('.ar-stop').hidden=!active;q('.ar-stop').disabled=busy;
  }
