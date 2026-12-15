@@ -2077,6 +2077,7 @@ if(atmTaskDialogType(dialog.type)){
  h='<div class="row"><h3>Opciones del taller</h3><button class="btn ghost" data-a="close" aria-label="Cerrar menú">×</button></div>'+
 
  (me?.role==='admin'?'<button type="button" class="opt atm-menu-logs" data-a="openlogs"><span class="ico">'+ATM_HEADER_LOGS+'</span><span><strong>Bitácoras</strong></span></button>':'')+
+ (atmRingAdminAllowed()?'<button type="button" class="opt" data-atm-ring-open><span class="ico">'+ATM_RING_ICON+'</span><span><strong>Timbre ATM</strong></span></button>':'')+
  (atmAttendanceAdminAllowed()?'<button type="button" class="opt atm-menu-attendance" data-a="atm-attendance-admin"><span class="ico">'+ATM_AA_CLOCK+'</span><span><strong>Asistencia</strong></span></button>':'')+
  '<button class="opt" data-a="atm-push-enable"><span class="ico">🔔</span><span><strong>Activar notificaciones</strong><small>Registrar este teléfono para recibir avisos de chat</small></span></button>'+
  '<button class="opt" data-a="atm-push-test"><span class="ico">📳</span><span><strong>Probar notificaciones</strong><small>Enviar una prueba solamente a tus dispositivos</small></span></button>'+
@@ -3109,6 +3110,7 @@ window.addEventListener('pageshow',event=>{if(event.persisted&&history.state?.at
 /* Administrative pilot notices. No demo rows; only server-confirmed records. */
 function atmEntryAdminMount(){
  if(me?.role!=='admin')return;
+ atmRingStyles();
  const actor=String(me.uuid);
  const existing=main.querySelector('.atd-admin');
  if(existing?.dataset.owner===actor)return;
@@ -3137,6 +3139,7 @@ function atmEntryAdminMount(){
   view='list';refreshCount();
   const counts=['pending','running','done'].map(k=>data.notices.filter(n=>group(n)===k).length);
   host.innerHTML='<div class="an-heading"><div><h1>Notificaciones</h1><p>Administración de mensajes y tareas</p></div><button type="button" class="an-add" data-action="create" aria-label="Nueva notificación">+</button></div>'+
+   '<button type="button" class="atm-ring-entry" data-atm-ring-open>'+ATM_RING_ICON+' Timbre ATM · PRUEBA</button>'+
   '<div class="an-stats">'+['pending','running','done'].map((k,i)=>'<button type="button" data-filter="'+k+'" class="'+(filter===k?'an-selected':'')+'"><strong class="an-'+k+'">'+counts[i]+'</strong><small>'+['Pendientes','En ejecución','Finalizadas'][i]+'</small></button>').join('')+'</div>'+
   '<button type="button" class="an-primary" data-action="create">＋ Nueva notificación</button><div class="an-list-heading"><strong>Notificaciones enviadas</strong><div><button type="button" class="an-link" data-filter="all">Todas</button><button type="button" class="an-link" data-action="refresh">↻ Actualizar</button></div></div>'+
   '<div class="an-error" role="alert"></div>'+punctualityHTML()+'<div class="an-records">'+data.notices.filter(n=>filter==='all'||group(n)===filter).map(n=>'<button type="button" class="an-card" data-detail="'+esc(n.id)+'"><div class="an-row"><strong>'+esc(n.title)+'</strong><span class="an-status an-'+group(n)+'">'+esc(states[stateOf(n)]||n.state)+'</span></div><div class="an-meta"><span>'+esc(n.recipient||'PRUEBA')+'</span><span>'+(n.kind==='task'?Number(n.minutes)+' min':'Mensaje')+'</span></div>'+(group(n)==='running'?'<div class="an-bar"><i style="width:'+progress(n)+'%"></i></div>':'')+'</button>').join('')+'</div>';
@@ -3344,7 +3347,7 @@ root.addEventListener('click',event=>{
  closeDialog();tab='attendance';thread=null;employee=null;ctx=null;draft='';render();
 },true);
 
-function render(keepMainScroll=false){if(atmExitScreen&&(!atmAttendanceIsDemo()||atmExitScreen.dataset.owner!==String(me.uuid)))atmExitRemove();root.classList.toggle('atm-exit-pilot',atmAttendanceIsDemo());if(atmQrScreen&&(!me||String(me.uuid||me.id)!==atmQrScreen.dataset.owner||atmPortalUrl(atmQrScreen.dataset.portal)!==atmQrScreen.dataset.portalUrl))atmQrRemove();root.classList.toggle('is-admin',me?.role==='admin');root.classList.toggle('atm-has-invoices',!!atmInvoicePortalUrl());root.classList.toggle('atm-has-cards',!!atmCardsPortalUrl());head.innerHTML=atmHeaderBrandHTML()+
+function render(keepMainScroll=false){if(atmRingActive&&(!atmRingEmployeeAllowed()||atmRingActive.owner!==me.uuid))atmRingReset();if(atmRingAdmin&&!atmRingAdminAllowed())atmRingAdminClose();if(atmExitScreen&&(!atmAttendanceIsDemo()||atmExitScreen.dataset.owner!==String(me.uuid)))atmExitRemove();root.classList.toggle('atm-exit-pilot',atmAttendanceIsDemo());if(atmQrScreen&&(!me||String(me.uuid||me.id)!==atmQrScreen.dataset.owner||atmPortalUrl(atmQrScreen.dataset.portal)!==atmQrScreen.dataset.portalUrl))atmQrRemove();root.classList.toggle('is-admin',me?.role==='admin');root.classList.toggle('atm-has-invoices',!!atmInvoicePortalUrl());root.classList.toggle('atm-has-cards',!!atmCardsPortalUrl());head.innerHTML=atmHeaderBrandHTML()+
 
  atmHeaderActionsHTML();
 /* Navegación persistente en todas las vistas para cuentas autenticadas, incluyendo IA Chat. */
@@ -5353,6 +5356,151 @@ async function atmRetryPendingAndSync(){
 }
 root.addEventListener('click',e=>{if(e.target.closest('#atm-cloud-status')&&cloud.retryPaused&&cloud.ready&&me)atmRetryPendingAndSync();});
 
+
+/* Timbre ATM — piloto aislado de los avisos, chat y asistencia. */
+const ATM_RING_URL=ATM_URL+'/functions/v1/atm-ring';
+const ATM_RING_ICON='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4M3 4 1 8M21 4l2 4"/></svg>';
+let atmRingAdmin=null,atmRingAdminTimer=null,atmRingActive=null,atmRingTimer=null,atmRingPoll=null,atmRingAudio=null,atmRingOsc=null,atmRingAckBusy=false,atmRingEpoch=0,atmRingOwner=null;
+function atmRingAdminAllowed(){return !!me?.uuid&&me.role==='admin'&&me.active!==false}
+function atmRingEmployeeAllowed(){return atmAttendanceIsDemo()}
+async function atmRingCall(action,fields={}){
+ const admin=['admin_state','admin_send','admin_cancel'].includes(action);
+ if(!(admin?atmRingAdminAllowed():atmRingEmployeeAllowed())||!cloud.sb)throw Error('Timbre no disponible para esta cuenta.');
+ const actor=me.uuid,{data,error}=await cloud.sb.auth.getSession();
+ if(error||data?.session?.user?.id!==actor||me?.uuid!==actor)throw Error('Sesión no disponible.');
+ const r=await fetch(ATM_RING_URL,{method:'POST',headers:{apikey:ATM_PUBLIC_KEY,'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({action,...fields})});
+ const b=await r.json().catch(()=>({}));
+ if(!r.ok||b.ok===false)throw Error(b.error||'No se pudo conectar con el timbre.');
+ if(me?.uuid!==actor)throw Error('La sesión cambió.');
+ return b;
+}
+function atmRingStyles(){
+ if(document.getElementById('atm-ring-style'))return;
+ const s=document.createElement('style');s.id='atm-ring-style';
+ s.textContent='#atm-ring-admin{position:fixed;inset:0;background:#081e1ac9;z-index:15000;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}#atm-ring-admin article{width:min(420px,100%);max-height:85dvh;overflow:auto;background:#fff;color:#17342d;border-radius:22px;padding:20px;box-shadow:0 12px 45px #0005;box-sizing:border-box}#atm-ring-admin h2{font-size:22px;margin:0}#atm-ring-admin p{font-size:14px;margin:9px 0;color:#405e56;line-height:1.5}#atm-ring-admin button,#atm-ring-banner button{font:inherit;min-height:44px;border:0;border-radius:12px;padding:10px 14px;cursor:pointer}#atm-ring-admin button:disabled{opacity:.55;cursor:default}#atm-ring-admin .ar-mode{display:flex;gap:10px;align-items:flex-start;background:#f1f6f4;border:1px solid #d2ded9;border-radius:12px;padding:12px;line-height:1.5;margin:9px 0}#atm-ring-admin .ar-send,#atm-ring-banner button{background:#0e604d;color:#fff;font-weight:700;width:100%}#atm-ring-admin .ar-stop{background:#a92b2b;color:white;font-weight:700;width:100%}#atm-ring-admin .ar-close{background:#edf1ef;color:#17342d;font-size:22px;line-height:1}#atm-ring-admin .ar-state{background:#e9f6ef;padding:11px;border-radius:12px;font-size:14px;margin:12px 0}#atm-ring-banner{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%);width:min(390px,calc(100% - 24px));z-index:21000;background:#fff;color:#17342d;border:2px solid #0e604d;border-radius:16px;box-shadow:0 12px 30px #0005;padding:14px;box-sizing:border-box}#atm-ring-banner strong{display:block;margin-bottom:9px;font-size:17px}.atm-ring-entry{display:inline-flex;align-items:center;gap:8px;border:1px solid #0e604d;background:#edf7f2;color:#0e604d;border-radius:12px;padding:10px 12px;font-weight:700;margin:0 0 12px;width:100%;justify-content:center}';
+ document.head.append(s);
+}
+function atmRingAdminClose(){
+ clearInterval(atmRingAdminTimer);atmRingAdminTimer=null;
+ atmRingAdmin?.remove();atmRingAdmin=null;
+}
+async function atmRingAdminOpen(){
+ if(!atmRingAdminAllowed())return;
+ atmRingStyles();atmRingAdminClose();
+ const actor=me.uuid,host=document.createElement('div');host.id='atm-ring-admin';host.setAttribute('role','dialog');host.setAttribute('aria-modal','true');host.setAttribute('aria-label','Timbre ATM');
+ host.innerHTML='<article><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h2>'+ATM_RING_ICON+' Timbre ATM</h2><button class="ar-close" data-ar="close" aria-label="Cerrar">×</button></div><p>Destinatario: <strong>PRUEBA</strong></p><label class="ar-mode"><input name="ar-mode" type="radio" value="continuous" checked><span><strong>Continuo</strong><br>Hasta que abra la aplicación.</span></label><label class="ar-mode"><input name="ar-mode" type="radio" value="cycles"><span><strong>5 segundos cada minuto</strong><br>Se repite hasta que abra la aplicación.</span></label><div class="ar-state" aria-live="polite">Consultando estado…</div><button class="ar-send" data-ar="send" disabled>Enviar timbre</button><button class="ar-stop" data-ar="stop" hidden>Cancelar timbre</button><p>Si la app está cerrada, el teléfono controla el sonido de la notificación. El timbre vence a los 10 minutos.</p></article>';
+ document.body.append(host);atmRingAdmin=host;
+ const q=s=>host.querySelector(s);
+ let call=null,busy=false,hasState=false,sequence=0;
+ const live=()=>atmRingAdmin===host&&host.isConnected&&atmRingAdminAllowed()&&me.uuid===actor;
+ function draw(data){
+  if(!live())return;
+  hasState=true;call=data.call||null;
+  const active=call?.status==='active'&&Date.parse(call.expires_at)>Date.now();
+  const states={active:'Esperando que abra la app',acknowledged:'Aplicación abierta',cancelled:'Timbre cancelado',expired:'Timbre vencido'};
+  const registered=Number(data.registered||0),delivered=Number(call?.sent||0);
+  q('.ar-state').textContent=(call?(states[call.status]||'Estado no disponible')+(active?(delivered?' · Push enviado':' · Envío pendiente'):''):'Sin timbre activo')+' · '+(registered?registered+' dispositivo(s) registrado(s)':'PRUEBA debe activar las notificaciones en su teléfono.');
+  q('.ar-send').hidden=!!active;q('.ar-send').disabled=busy||registered===0;
+  q('.ar-stop').hidden=!active;q('.ar-stop').disabled=busy;
+ }
+ async function refresh(action='admin_state',fields={}){
+  if(!live()||busy)return;
+  busy=true;const seq=++sequence;
+  q('.ar-send').disabled=true;q('.ar-stop').disabled=true;
+  try{const r=await atmRingCall(action,fields);if(live()&&seq===sequence){busy=false;draw(r)}}
+  catch(e){if(live()&&seq===sequence){q('.ar-state').textContent=e.message;q('.ar-send').disabled=true;q('.ar-stop').disabled=false}}
+  finally{busy=false}
+ }
+ host.addEventListener('click',e=>{
+  const a=e.target.closest('[data-ar]')?.dataset.ar;
+  if(a==='close'||e.target===host){atmRingAdminClose();return}
+  if(a==='send'&&hasState&&!(call?.status==='active'&&Date.parse(call.expires_at)>Date.now()))refresh('admin_send',{mode:q('input[name=ar-mode]:checked').value});
+  if(a==='stop'&&call?.id)refresh('admin_cancel',{id:call.id});
+ });
+ await refresh();if(live())atmRingAdminTimer=setInterval(()=>{if(document.visibilityState==='visible')refresh()},8000);
+}
+function atmRingQuiet(){
+ if(atmRingOsc){try{atmRingOsc.stop();atmRingOsc.disconnect()}catch(_){}atmRingOsc=null}
+}
+function atmRingClear(id){
+ if(id&&atmRingActive&&atmRingActive.id!==id)return;
+ clearInterval(atmRingTimer);clearInterval(atmRingPoll);atmRingTimer=atmRingPoll=null;atmRingActive=null;
+ atmRingQuiet();document.getElementById('atm-ring-banner')?.remove();
+ if(id)navigator.serviceWorker?.controller?.postMessage({type:'atm-ring-clear',id});
+}
+function atmRingReset(){
+ atmRingEpoch++;atmRingOwner=null;atmRingAckBusy=false;atmRingClear();atmRingAdminClose();
+ if(atmRingAudio){try{atmRingAudio.close().catch(()=>{})}catch(_){}atmRingAudio=null}
+}
+function atmRingUnlock(){
+ if(!atmRingEmployeeAllowed())return;
+ try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!atmRingAudio)atmRingAudio=new AC();if(atmRingAudio.state==='suspended')atmRingAudio.resume().catch(()=>{})}catch(_){}
+}
+function atmRingTick(){
+ const a=atmRingActive,t=Date.now();
+ if(!a||!atmRingEmployeeAllowed()||a.owner!==me.uuid||t>=Date.parse(a.expires_at)){atmRingClear(a?.id);return}
+ if(document.visibilityState!=='visible'){atmRingQuiet();return}
+ if(a.mode==='cycles'&&((t-a.localStart)%60000)>=5000)return;
+ if(!atmRingAudio||atmRingAudio.state!=='running')return;
+ try{const ac=atmRingAudio,o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;atmRingQuiet();atmRingOsc=o;o.type='sine';o.frequency.value=1730;g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(.16,n+.015);g.gain.setValueAtTime(.16,n+.115);g.gain.linearRampToValueAtTime(0,n+.145);o.connect(g);g.connect(ac.destination);o.start(n);o.stop(n+.15);o.onended=()=>{o.disconnect();g.disconnect();if(atmRingOsc===o)atmRingOsc=null}}catch(_){}
+}
+function atmRingDisplay(call){
+ if(!atmRingEmployeeAllowed()||!call?.id||call.status!=='active'||Date.parse(call.expires_at)<=Date.now())return;
+ if(atmRingActive?.id===call.id)return;
+ atmRingClear(atmRingActive?.id);
+ atmRingActive={...call,owner:me.uuid,localStart:Date.now()};
+ atmRingStyles();
+ const banner=document.createElement('aside');banner.id='atm-ring-banner';banner.setAttribute('role','status');banner.innerHTML='<strong>🔔 Revisa la aplicación.</strong><button type="button">Entendido</button>';
+ banner.querySelector('button').addEventListener('click',()=>atmRingAcknowledge());document.body.append(banner);
+ atmRingTick();atmRingTimer=setInterval(atmRingTick,260);
+ atmRingPoll=setInterval(()=>{if(document.visibilityState==='visible')atmRingRead(false)},6000);
+}
+async function atmRingAcknowledge(call=atmRingActive){
+ if(!atmRingEmployeeAllowed()||!call?.id||atmRingAckBusy)return;
+ atmRingAckBusy=true;const epoch=atmRingEpoch,id=call.id;
+ atmRingClear(id);
+ try{await atmRingCall('ack',{id});}
+ catch(e){if(epoch===atmRingEpoch&&atmRingEmployeeAllowed()){console.warn('Confirmación del timbre pendiente',e.message);setTimeout(()=>atmRingRead(true),4000)}}
+ finally{if(epoch===atmRingEpoch)atmRingAckBusy=false}
+}
+async function atmRingRead(opened){
+ if(!atmRingEmployeeAllowed()||document.visibilityState!=='visible')return;
+ const owner=me.uuid,epoch=atmRingEpoch,prior=atmRingActive?.id;
+ try{const result=await atmRingCall('state');if(epoch!==atmRingEpoch||me?.uuid!==owner||document.visibilityState!=='visible')return;const call=result.call;
+  if(call?.status==='active'&&Date.parse(call.expires_at)>Date.now()){
+    if(opened)await atmRingAcknowledge(call);else atmRingDisplay(call);
+  }else if(prior)atmRingClear(prior);
+ }catch(e){console.warn('Estado del timbre pendiente',e.message)}
+}
+function atmRingOnLogin(){
+ if(!atmRingEmployeeAllowed())return;
+ if(atmRingOwner!==me.uuid){atmRingReset();atmRingOwner=me.uuid}
+ atmRingRead(true);
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-atm-ring-open]');
+ if(!b)return;
+ e.preventDefault();e.stopImmediatePropagation();
+ if(atmRingAdminAllowed()){if(dialog?.type==='accountmenu')closeDialog();atmRingAdminOpen()}
+},true);
+document.addEventListener('pointerdown',()=>{
+ if(!atmRingEmployeeAllowed())return;
+ atmRingUnlock();
+ if(atmRingActive&&!atmRingAckBusy)atmRingAcknowledge()
+},{capture:true,passive:true});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&atmRingAdmin){e.preventDefault();atmRingAdminClose();return}
+ if(atmRingEmployeeAllowed()){atmRingUnlock();if(atmRingActive)atmRingAcknowledge()}
+},true);
+document.addEventListener('visibilitychange',()=>{
+ if(!atmRingEmployeeAllowed())return;
+ if(document.visibilityState==='visible')atmRingRead(true);else atmRingQuiet();
+});
+window.addEventListener('pageshow',e=>{if(e.persisted&&atmRingEmployeeAllowed())atmRingRead(true)});
+navigator.serviceWorker?.addEventListener('message',e=>{
+ if(e.data?.type==='atm-ring-push'&&atmRingEmployeeAllowed()&&document.visibilityState==='visible')atmRingRead(false);
+});
+
 /* Web Push: registration belongs to the authenticated user and the current device. */
 const ATM_PUSH_URL=ATM_URL+'/functions/v1/atm-push';
 function atmPushKey(raw){const pad='='.repeat((4-raw.length%4)%4),data=atob((raw+pad).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(data,c=>c.charCodeAt(0))}
@@ -5522,7 +5670,7 @@ async function cloudLogin(username,password){error='';if(String(username||'').tr
  }catch(e){console.error('Acceso fallido',e);error=e.message||'No se pudo iniciar sesión.';busyStatus('');render();}
  finally{cloud.sessionRestoring=false;if(!me&&atmPilotBootMode()){atmPilotBootSet();render()}}}
 async function cloudAfterLogin(id,explicitLogin=false){const {data,error:e}=await cloud.sb.from('atm_profiles').select('*').eq('user_id',id).maybeSingle();if(e||!data?.active)throw e||new Error('La cuenta no está activa');
- cloud.userIds.set(id,1);me={uuid:id,id:1,username:data.username,name:data.display_name,role:data.role,active:data.active,is_master:data.is_master};
+ cloud.userIds.set(id,1);atmRingReset();me={uuid:id,id:1,username:data.username,name:data.display_name,role:data.role,active:data.active,is_master:data.is_master};
  tab='calendar';day=initialWorkDay;week=initialWorkDay;filter='all';employee=null;thread=null;ctx=null;dialog=null;draft='';cloud.ready=false;loadUIReadState();cloud.retryPaused=false;cloud.expiring=false;
  // Validate the current day's server-confirmed attendance on login, without a visual replay.
  atmPilotBootProfile();
@@ -5533,7 +5681,7 @@ async function cloudAfterLogin(id,explicitLogin=false){const {data,error:e}=awai
  if(historyBooted)syncHistory(true);
  if(recovered)await atmDeliverPending();
  cloudSubscribe();atmRememberSession(true);
- setTimeout(()=>{atmPushOnLogin();if(me?.role==='admin')atmPunctAdminRefresh()},0);
+ setTimeout(()=>{atmPushOnLogin();atmRingOnLogin();if(me?.role==='admin')atmPunctAdminRefresh()},0);
  const params=new URLSearchParams(location.search),noticeId=params.get('aviso'),workId=params.get('trabajo');
  let opened=false;
  if(params.has('asistencia')&&me.role==='admin'){tab='entry-notices';thread=null;employee=null;ctx=null;dialog=null;draft='';render();opened=true;}
@@ -5559,7 +5707,7 @@ async function cloudAfterLogin(id,explicitLogin=false){const {data,error:e}=awai
   lastHistoryJSON=JSON.stringify(snapshotState());
  }
 }
-async function cloudLogout(){atmRememberPending();await atmPushOnLogout();clearTimeout(cloud.writeTimer);if(cloud.busy)await new Promise(r=>setTimeout(r,800));cloud.ready=false;if(cloud.realtime)await cloud.sb.removeChannel(cloud.realtime);cloud.realtime=null;await cloud.sb.auth.signOut();atmRememberSession(false);me=null;users=[];jobs=[];appointments=[];messages=[];logs=[];dialog=null;tab='calendar';error='';seen={};readBy={};cloud.lastWork=new Map();cloud.lastNotice=new Set();cloud.readNoticeIds=new Set();cloud.readCalendarIds=new Set();calendarChanges=[];cloud.userIds=new Map();cloud.workUiIds=new Map();cloud.noticeUiIds=new Map();busyStatus('');render();}
+async function cloudLogout(){atmRingReset();atmRememberPending();await atmPushOnLogout();clearTimeout(cloud.writeTimer);if(cloud.busy)await new Promise(r=>setTimeout(r,800));cloud.ready=false;if(cloud.realtime)await cloud.sb.removeChannel(cloud.realtime);cloud.realtime=null;await cloud.sb.auth.signOut();atmRememberSession(false);me=null;users=[];jobs=[];appointments=[];messages=[];logs=[];dialog=null;tab='calendar';error='';seen={};readBy={};cloud.lastWork=new Map();cloud.lastNotice=new Set();cloud.readNoticeIds=new Set();cloud.readCalendarIds=new Set();calendarChanges=[];cloud.userIds=new Map();cloud.workUiIds=new Map();cloud.noticeUiIds=new Map();busyStatus('');render();}
 let refreshTimeout;
 function cloudSubscribe(){if(cloud.realtime)cloud.sb.removeChannel(cloud.realtime);cloud.realtime=cloud.sb.channel('atm-global-v30-2').on('postgres_changes',{event:'*',schema:'public',table:'atm_work_items'},()=>cloudRefresh()).on('postgres_changes',{event:'*',schema:'public',table:'atm_notices'},()=>cloudRefresh()).on('postgres_changes',{event:'*',schema:'public',table:'atm_profiles'},()=>cloudRefresh()).on('postgres_changes',{event:'*',schema:'public',table:'atm_calendar_changes'},()=>cloudRefresh()).subscribe();}
 /* Batch rapid Realtime events into one refresh and cap redundant full-table loads.
