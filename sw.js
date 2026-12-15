@@ -1,4 +1,4 @@
-const CACHE='atm-manager-shell-v33';
+const CACHE='atm-manager-shell-v34';
 self.addEventListener('install',event=>{self.skipWaiting()});
 self.addEventListener('activate',event=>{event.waitUntil(self.clients.claim())});
 self.addEventListener('fetch',event=>{
@@ -20,9 +20,15 @@ self.addEventListener('fetch',event=>{
 self.addEventListener('push',event=>{
  let data={title:'ATM Manager',body:'Tenés un nuevo aviso.',url:self.registration.scope};
  try{if(event.data)data={...data,...event.data.json()}}catch(_){if(event.data)data.body=event.data.text()}
+ const isRing=data.kind==='atm-ring'&&/^[0-9a-f-]{36}$/i.test(String(data.ring_id||''))&&String(data.tag||'')==='atm-ring-'+data.ring_id;
  const options={body:String(data.body||'Tenés un nuevo aviso.').slice(0,220),icon:'./icon-192.png',badge:'./icon-192.png',tag:data.tag||undefined,renotify:false,data:{url:data.url||self.registration.scope},vibrate:[200,100,200]};
+ if(isRing){options.body='Revisa la aplicación.';options.tag='atm-ring-'+data.ring_id;options.renotify=true;options.data={url:self.registration.scope,ring_id:data.ring_id};options.vibrate=Array.from({length:33},(_,i)=>i%2?150:150);}
  event.waitUntil((async()=>{
+  if(isRing&&(!Number.isFinite(Date.parse(data.expires_at))||Date.parse(data.expires_at)<=Date.now()))return;
   await self.registration.showNotification(data.title||'ATM Manager',options);
+  if(isRing){
+   const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const client of clients)client.postMessage({type:'atm-ring-push',id:data.ring_id});
+  }
   if(String(data.tag||'').startsWith('atm-attendance-')){
    const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
    for(const client of clients)client.postMessage({type:'atm-attendance-changed'});
@@ -45,3 +51,5 @@ self.addEventListener('notificationclick',event=>{
   return self.clients.openWindow(target.href);
  })());
 });
+
+self.addEventListener('message',event=>{const d=event.data;if(d?.type==='atm-ring-clear'&&/^[0-9a-f-]{36}$/i.test(String(d.id||'')))event.waitUntil(self.registration.getNotifications({tag:'atm-ring-'+d.id}).then(items=>items.forEach(item=>item.close())));});
