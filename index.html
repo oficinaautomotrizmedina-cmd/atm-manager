@@ -2873,7 +2873,7 @@ function atmAttendanceSync(force=false){
   host.dataset.tone=locked?'locked':st==='warning'?'warning':'justify';
   if(locked&&!p.allowed)screen.dataset.punctuality='locked';else delete screen.dataset.punctuality;
   if(st==='pending'){
-   host.innerHTML=punctualityIcon('check','sent')+'<div class="atd-punct-title sent">Solicitud enviada</div><div class="atd-punct-copy">En espera de la revisión del administrador.</div><div class="atd-punct-title" style="font-size:15px">Acceso bloqueado</div><div class="atd-punct-warning" style="font-size:14px">'+lockCopy+'</div><div class="atd-punct-copy">Recibirás una notificación cuando tu acceso sea habilitado.</div><button type="button" class="atd-punct-refresh" data-punc="refresh">↻ Comprobar autorización</button>'+((typeof Notification!=='undefined'&&Notification.permission!=='granted')?'<button type="button" class="atd-punct-refresh" data-punc="push">Activar notificaciones</button>':'')+'<div class="atd-error-text atd-punct-error" role="alert"></div>';
+   host.innerHTML=punctualityIcon('check','sent')+'<div class="atd-punct-title sent">Solicitud enviada</div><div class="atd-punct-copy">En espera de la revisión del administrador.</div><div class="atd-punct-title" style="font-size:15px">Acceso bloqueado</div><div class="atd-punct-warning" style="font-size:14px">'+lockCopy+'</div><div class="atd-punct-copy">Recibirás una notificación cuando tu acceso sea habilitado.</div><button type="button" class="atd-punct-refresh" data-punc="refresh">↻ Comprobar autorización</button>'+((typeof Notification!=='undefined'&&'PushManager' in window&&'serviceWorker' in navigator)?'<button type="button" class="atd-punct-refresh" data-punc="push">'+(Notification.permission==='granted'?'Verificar notificaciones':'Activar notificaciones')+'</button>':'')+'<div class="atd-error-text atd-punct-error" role="alert"></div>';
    show('punctuality');approvalPoll=setInterval(()=>{if(!document.hidden)checkApproval()},60000);return;
   }
   if(st==='approved'||st==='justified'){
@@ -2911,7 +2911,7 @@ function atmAttendanceSync(force=false){
   if(action==='refresh')checkApproval();
   if(action==='continue'){afterWelcome();}
   if(action==='push'){
-   try{const permission=await Notification.requestPermission();if(permission==='granted'){await atmPushRegister(true);e.target.remove();}else throw Error('Autorizá las notificaciones en los ajustes del teléfono.')}
+   try{const permission=Notification.permission==='default'?await Notification.requestPermission():Notification.permission;if(permission!=='granted')throw Error('Autorizá las notificaciones en los ajustes del teléfono.');if(!await atmPushRegister(true))throw Error('No se pudo registrar este teléfono. Reintentá.');e.target.remove();}
    catch(err){if(live()&&q('.atd-punct-error'))q('.atd-punct-error').textContent=err.message}
   }
  },opts);
