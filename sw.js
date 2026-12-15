@@ -1,4 +1,4 @@
-const CACHE='atm-manager-shell-v34';
+const CACHE='atm-manager-shell-v35';
 self.addEventListener('install',event=>{self.skipWaiting()});
 self.addEventListener('activate',event=>{event.waitUntil(self.clients.claim())});
 self.addEventListener('fetch',event=>{
@@ -22,13 +22,42 @@ self.addEventListener('push',event=>{
  try{if(event.data)data={...data,...event.data.json()}}catch(_){if(event.data)data.body=event.data.text()}
  const isRing=data.kind==='atm-ring'&&/^[0-9a-f-]{36}$/i.test(String(data.ring_id||''))&&String(data.tag||'')==='atm-ring-'+data.ring_id;
  const options={body:String(data.body||'Tenés un nuevo aviso.').slice(0,220),icon:'./icon-192.png',badge:'./icon-192.png',tag:data.tag||undefined,renotify:false,data:{url:data.url||self.registration.scope},vibrate:[200,100,200]};
- if(isRing){options.body='Revisa la aplicación.';options.tag='atm-ring-'+data.ring_id;options.renotify=true;options.data={url:self.registration.scope,ring_id:data.ring_id};options.vibrate=Array.from({length:33},(_,i)=>i%2?150:150);}
+ if(isRing){
+  const attempt=Number.isInteger(data.attempt)&&data.attempt>0?data.attempt:0;
+  options.body='Revisa la aplicación.';
+  options.tag='atm-ring-'+data.ring_id+(attempt?'-'+attempt:'');
+  options.renotify=true;options.silent=false;options.requireInteraction=true;
+  options.data={url:self.registration.scope,ring_id:data.ring_id,attempt};
+  options.vibrate=Array.from({length:33},()=>150);
+ }
  event.waitUntil((async()=>{
-  if(isRing&&(!Number.isFinite(Date.parse(data.expires_at))||Date.parse(data.expires_at)<=Date.now()))return;
-  await self.registration.showNotification(data.title||'ATM Manager',options);
   if(isRing){
-   const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const client of clients)client.postMessage({type:'atm-ring-push',id:data.ring_id});
+   if(!Number.isFinite(Date.parse(data.expires_at))||Date.parse(data.expires_at)<=Date.now())return;
+   let clients=[];
+   try{clients=await self.clients.matchAll({type:'window',includeUncontrolled:true})}catch(_){}
+   const context=clients.some(client=>client.visibilityState==='visible')?'foreground':'background';
+   // Every attempt is a new audible system notification, not just an update.
+   // Remove older copies without touching chat or attendance notifications.
+   try{
+    const previous=(await self.registration.getNotifications()).filter(n=>n.data?.ring_id===data.ring_id);
+    if(previous.some(n=>Number(n.data?.attempt||0)>options.data.attempt))return;
+    previous.forEach(n=>n.close());
+   }catch(_){}
+   await self.registration.showNotification('ATM Manager',options);
+   for(const client of clients)try{client.postMessage({type:'atm-ring-push',id:data.ring_id})}catch(_){}
+   // Confirm that this service worker actually displayed the notification.
+   // This receipt works without opening the app or accessing the login session.
+   if(options.data.attempt&&/^[0-9a-f-]{36}$/i.test(String(data.receipt_token||''))){
+    try{
+     const c=new AbortController(), timer=setTimeout(()=>c.abort(),5000);
+     let response;try{response=await fetch('https://mnwqvzhjkkoxcjxdolac.supabase.co/functions/v1/atm-ring',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'receipt',id:data.ring_id,token:data.receipt_token,attempt:options.data.attempt,context}),signal:c.signal});}finally{clearTimeout(timer)}
+     if(response.ok){const body=await response.json();if(body.ok&&!body.active){const items=await self.registration.getNotifications({tag:options.tag});items.forEach(n=>n.close())}}
+    }catch(_){}
+   }
+   return;
   }
+  await self.registration.showNotification(data.title||'ATM Manager',options);
+
   if(String(data.tag||'').startsWith('atm-attendance-')){
    const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
    for(const client of clients)client.postMessage({type:'atm-attendance-changed'});
@@ -52,4 +81,4 @@ self.addEventListener('notificationclick',event=>{
  })());
 });
 
-self.addEventListener('message',event=>{const d=event.data;if(d?.type==='atm-ring-clear'&&/^[0-9a-f-]{36}$/i.test(String(d.id||'')))event.waitUntil(self.registration.getNotifications({tag:'atm-ring-'+d.id}).then(items=>items.forEach(item=>item.close())));});
+self.addEventListener('message',event=>{const d=event.data;if(d?.type==='atm-ring-clear'&&/^[0-9a-f-]{36}$/i.test(String(d.id||'')))event.waitUntil(self.registration.getNotifications().then(items=>items.filter(item=>item.data?.ring_id===d.id||item.tag==='atm-ring-'+d.id).forEach(item=>item.close())));});
