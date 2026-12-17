@@ -1002,6 +1002,8 @@ html[data-atm-pilot-boot="agenda"] #atm-pilot-boot{background:#f5f8f5;color:#0e6
 #app .atm-attendance-admin .aa-winner-icon{display:grid;place-items:center;width:36px;height:36px;flex:none;border-radius:50%;background:#168564;color:#fff;font-size:17px;font-weight:800}
 #app .atm-attendance-admin .aa-winner strong{display:block;font-size:16px;margin:3px 0}
 #app .atm-attendance-admin .aa-winner small{font-size:11px;line-height:1.35;opacity:.8}
+#app .atm-attendance-admin .aa-winner.aa-winner-warning{background:#d1943d16;border-color:#d1943d55}
+#app .atm-attendance-admin .aa-winner-warning .aa-winner-icon{background:#b8782d}
 #app .atm-attendance-admin .aa-ranking{margin:16px 0}
 #app .atm-attendance-admin .aa-ranking .aa-track{height:16px;margin:6px 0}
 #app .atm-attendance-admin .aa-rank-note{display:flex;gap:5px;justify-content:space-between;font-size:10px;opacity:.75}
@@ -3364,7 +3366,26 @@ function atmAADuration(v){if(v===null||v===undefined||!Number.isFinite(v))return
 function atmAAClock(v){if(v===null||!Number.isFinite(v))return 'Sin registrar';v=Math.round(v);const h=Math.floor(v/60);return (h%12||12)+':'+String(v%60).padStart(2,'0')+' '+(h>=12?'p. m.':'a. m.')}
 function atmAAExact(at){return atmAATime(at)===null?'Sin registrar':new Date(at).toLocaleTimeString('es-SV',{timeZone:atmEntryTZ,hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true})}
 function atmAAValue(m,v){if(v===null||v===undefined||!Number.isFinite(v))return '—';return m==='arrival'||m==='exit'?atmAAClock(v):m==='punctual'?Math.round(v)+' %':m==='extraDays'?v+' días':atmAADuration(v)}
-function atmAABar(m,v){if(v===null||!Number.isFinite(v))return 0;return m==='arrival'?Math.max(0,v-360):m==='exit'?Math.max(0,v-600):v}
+/* Use the same precision for labels, ranks and graph lengths. Clock values
+   are directional, not percentages: earlier arrivals and later departures
+   are represented by the longest bars. A punctuality percentage is absolute. */
+function atmAAPlotValue(v){return typeof v==='number'&&Number.isFinite(v)?Math.round(v):null}
+function atmAACompareMetric(m,a,b){const x=atmAAPlotValue(a),y=atmAAPlotValue(b);if(x===null)return y===null?0:1;if(y===null)return -1;return m==='arrival'?x-y:y-x}
+function atmAABarScale(m,rows){
+ const values=rows.map(x=>atmAAPlotValue(x[m])).filter(v=>v!==null),clamp=v=>Math.max(0,Math.min(100,v));
+ if(!values.length)return ()=>0;
+ if(m==='punctual')return v=>{const n=atmAAPlotValue(v);return n===null?0:clamp(n)};
+ const min=Math.min(...values),max=Math.max(...values);
+ if(m==='arrival'){
+  const reference=Math.max(540,max+30),denominator=Math.max(1,reference-min);
+  return v=>{const n=atmAAPlotValue(v);return n===null?0:clamp((reference-n)*100/denominator)};
+ }
+ if(m==='exit'){
+  const reference=Math.min(600,min-30),denominator=Math.max(1,max-reference);
+  return v=>{const n=atmAAPlotValue(v);return n===null?0:clamp((n-reference)*100/denominator)};
+ }
+ return v=>{const n=atmAAPlotValue(v);return n===null?0:clamp(n*100/Math.max(1,max))};
+}
 function atmAAColor(m){return m==='late'||m==='before'?'aa-orange':m==='arrival'||m==='exit'||m==='presence'?'aa-blue':''}
 function atmAAShort(d){return new Date(d+'T12:00:00Z').toLocaleDateString('es-SV',{timeZone:'UTC',day:'numeric',month:'short'})}
 function atmAALong(d){return new Date(d+'T12:00:00Z').toLocaleDateString('es-SV',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'})}
@@ -3426,26 +3447,27 @@ function atmAttendanceAdminMount(){
  }
  function evaluation(a,s){
   const en=isEntry(),metrics=ATM_AA_METRICS[state.module].evaluation,m=en?state.entryMetric:state.exitMetric;
-  const g=atmAAGroup(a,state.group,range(),state.period).filter(x=>x[m]!==null&&(en?x.ins>0:x.outs>0)),max=Math.max(1,...g.map(x=>atmAABar(m,x[m]))),best=g.length?g.reduce((a,b)=>m==='arrival'?(b[m]<a[m]?b:a):(b[m]>a[m]?b:a)):null,selected=g.find(x=>x.key===state.detail);
+  const g=atmAAGroup(a,state.group,range(),state.period).filter(x=>atmAAPlotValue(x[m])!==null&&(en?x.ins>0:x.outs>0)),width=atmAABarScale(m,g),best=g.length?g.reduce((a,b)=>atmAACompareMetric(m,b[m],a[m])<0?b:a):null,selected=g.find(x=>x.key===state.detail);
+  const bestGroups=best?g.filter(x=>atmAACompareMetric(m,x[m],best[m])===0):[],bestLabel=bestGroups.length>3?bestGroups.length+' períodos empatados':bestGroups.map(x=>x.label).join(', ');
   const title={arrival:'Entrada más temprana',exit:'Salida más tardía',early:'Mayor anticipación',late:'Mayor retraso',extra:'Mayor tiempo adicional',before:'Mayor salida anticipada',presence:'Mayor tiempo entre marcaciones'}[m];
-  const chart=g.map((x,i)=>'<button type="button" class="aa-barrow" data-aa-detail="'+esc(x.key)+'" aria-pressed="'+(state.detail===x.key)+'"><span>'+esc(x.label)+'</span><span class="aa-track" aria-hidden="true"><span class="aa-fill '+atmAAColor(m)+'" style="width:'+(atmAABar(m,x[m])/max*100)+'%;animation-delay:'+Math.min(i*25,180)+'ms"></span></span><b>'+esc(atmAAValue(m,x[m]))+'</b></button>').join('');
+  const chart=g.map((x,i)=>'<button type="button" class="aa-barrow" data-aa-detail="'+esc(x.key)+'" aria-pressed="'+(state.detail===x.key)+'"><span>'+esc(x.label)+'</span><span class="aa-track" aria-hidden="true"><span class="aa-fill '+atmAAColor(m)+'" style="width:'+width(x[m])+'%;animation-delay:'+Math.min(i*25,180)+'ms"></span></span><b>'+esc(atmAAValue(m,x[m]))+'</b></button>').join('');
   return '<div class="aa-summary">'+(en?stat(atmAADuration(s.early),'Tiempo temprano')+stat(atmAADuration(s.late),'Tiempo tarde','aa-orange')+stat(s.earlyDays,'Días temprano'):stat(atmAADuration(s.extra),'Tiempo adicional')+stat(s.extraDays??'—','Días después del horario')+stat(atmAADuration(s.before),'Salida anticipada','aa-orange'))+'</div>'+
    '<div class="aa-card"><div class="aa-meta"><h2>Evaluación de '+(en?'entradas':'salidas')+'</h2><span>'+esc(selectedName())+'</span></div><div class="aa-filtergrid"><label>Indicador<select id="aa-metric">'+options(metrics,m)+'</select></label><label>Agrupar por<select id="aa-group">'+options([['auto','Automático'],['day','Días'],['week','Semanas'],['month','Meses']],state.group)+'</select></label></div>'+
-   (best?'<div class="aa-detail"><strong>'+esc(title)+'</strong><br>'+esc(best.label+' · '+atmAAValue(m,best[m]))+'</div>':'')+
+   (best?'<div class="aa-detail"><strong>'+esc(title+(bestGroups.length>1?' · Empate':''))+'</strong><br>'+esc(bestLabel+' · '+atmAAValue(m,best[m]))+'</div>':'')+
    '<div class="aa-bars">'+(chart||'<p class="aa-empty">No hay marcaciones para evaluar.</p>')+'</div>'+
    (selected?'<div class="aa-detail"><strong>'+esc(selected.label)+'</strong><br>'+esc(en?atmAADuration(selected.early)+' temprano · '+atmAADuration(selected.late)+' tarde':atmAADuration(selected.extra)+' después del horario · '+atmAADuration(selected.before)+' antes')+'<br>'+esc(en?'Entrada promedio: '+atmAAValue('arrival',selected.arrival):'Salida promedio: '+atmAAValue('exit',selected.exit))+'<br>'+esc(en?selected.ins+' entradas':selected.outs+' salidas')+'</div>':'')+
-   (chart?'<p class="aa-note">Tocá una barra para ver el detalle.'+(m==='arrival'?' Escala desde las 6:00 a. m.':m==='exit'?' Escala desde las 10:00 a. m.':'')+'</p>':'')+'</div><div class="aa-card"><h2>Resumen del período</h2><div class="aa-clocks">'+(en?cell('Entrada promedio',atmAAValue('arrival',s.arrival))+cell('Entradas a tiempo',atmAAValue('punctual',s.punctual))+cell('Días tarde',s.lateDays)+cell('Entradas registradas',s.ins):cell('Salida promedio',atmAAValue('exit',s.exit))+cell('Promedio adicional',atmAADuration(s.avgExtra))+cell('Tiempo entre marcas',atmAADuration(s.presence))+cell('Jornadas completas',s.complete))+'</div>'+(!en?'<p class="aa-note">Tiempo entre marcas sin descontar pausas. Los domingos no tienen horario de salida previsto.</p>':'')+'</div>';
+   (chart?'<p class="aa-note">Tocá una barra para ver el detalle.'+(m==='arrival'?' La barra más larga corresponde a la entrada más temprana.':m==='exit'?' La barra más larga corresponde a la salida más tardía.':'')+'</p>':'')+'</div><div class="aa-card"><h2>Resumen del período</h2><div class="aa-clocks">'+(en?cell('Entrada promedio',atmAAValue('arrival',s.arrival))+cell('Entradas a tiempo',atmAAValue('punctual',s.punctual))+cell('Días tarde',s.lateDays)+cell('Entradas registradas',s.ins):cell('Salida promedio',atmAAValue('exit',s.exit))+cell('Promedio adicional',atmAADuration(s.avgExtra))+cell('Tiempo entre marcas',atmAADuration(s.presence))+cell('Jornadas completas',s.complete))+'</div>'+(!en?'<p class="aa-note">Tiempo entre marcas sin descontar pausas. Los domingos no tienen horario de salida previsto.</p>':'')+'</div>';
  }
  function comparison(){
   const en=isEntry(),metrics=ATM_AA_METRICS[state.module].compare,m=en?state.entryCompare:state.exitCompare;
   const samples=people().filter(u=>state.selected.includes(idOf(u))).map(u=>({name:nameOf(u),...atmAAStats(records(idOf(u)))}));
-  const ranking=samples.filter(x=>x[m]!==null&&(en?x.ins>0:x.outs>0)).sort((a,b)=>m==='arrival'?a[m]-b[m]:b[m]-a[m]),max=Math.max(1,...ranking.map(x=>atmAABar(m,x[m]))),leader=ranking[0],leaders=leader?ranking.filter(x=>x[m]===leader[m]):[];
+  const ranking=samples.filter(x=>atmAAPlotValue(x[m])!==null&&(en?x.ins>0:x.outs>0)).sort((a,b)=>atmAACompareMetric(m,a[m],b[m])),width=atmAABarScale(m,ranking),leader=ranking[0],leaders=leader?ranking.filter(x=>atmAACompareMetric(m,x[m],leader[m])===0):[];
   const unavailable=samples.filter(x=>!ranking.includes(x));
-  const bars=ranking.map((x,i)=>'<div class="aa-ranking"><div class="aa-meta"><strong>'+esc(x.name)+'</strong><b>'+esc(atmAAValue(m,x[m]))+'</b></div><div class="aa-track"><span class="aa-fill '+atmAAColor(m)+'" style="width:'+atmAABar(m,x[m])/max*100+'%;animation-delay:'+i*65+'ms"></span></div><div class="aa-rank-note"><span>'+esc(en?x.ins+' entradas':x.outs+' salidas')+'</span><span>'+esc(en?x.earlyDays+' días temprano':(x.extraDays??0)+' días después del horario')+'</span></div></div>').join('');
+  const bars=ranking.map((x,i)=>'<div class="aa-ranking"><div class="aa-meta"><strong>'+esc(x.name)+'</strong><b>'+esc(atmAAValue(m,x[m]))+'</b></div><div class="aa-track"><span class="aa-fill '+atmAAColor(m)+'" style="width:'+width(x[m])+'%;animation-delay:'+i*65+'ms"></span></div><div class="aa-rank-note"><span>'+esc(en?x.ins+' entradas':x.outs+' salidas')+'</span><span>'+esc(en?x.earlyDays+' días temprano':(x.extraDays??0)+' días después del horario')+'</span></div></div>').join('');
   const detail=samples.map(x=>'<div class="aa-log"><strong>'+esc(x.name)+'</strong><div class="aa-clocks">'+(en?cell('Anticipación',atmAADuration(x.early))+cell('Retraso',atmAADuration(x.late))+cell('Entrada promedio',atmAAValue('arrival',x.arrival))+cell('Entradas registradas',x.ins):cell('Tiempo adicional',atmAADuration(x.extra))+cell('Salida anticipada',atmAADuration(x.before))+cell('Salida promedio',atmAAValue('exit',x.exit))+cell('Tiempo entre marcas',atmAADuration(x.presence)))+'</div></div>').join('');
-  const note=m==='arrival'?'Orden desde la entrada promedio más temprana. Escala desde las 6:00 a. m.':m==='exit'?'Orden desde la salida promedio más tardía. Escala desde las 10:00 a. m.':m==='punctual'?'Se considera a tiempo una entrada hasta las 8:00 a. m.':m==='presence'?'Tiempo entre marcaciones válidas, sin descontar pausas.':m==='avgExtra'?'Promedio sobre salidas con horario previsto, incluyendo las que no tuvieron tiempo adicional.':'Los totales acumulados dependen de la cantidad de marcaciones válidas.';
+  const note=m==='arrival'?'La barra más larga corresponde a la entrada más temprana.':m==='exit'?'La barra más larga corresponde a la salida más tardía.':m==='punctual'?'La longitud representa el porcentaje real de entradas hasta las 8:00 a. m.':m==='presence'?'Tiempo entre marcaciones válidas, sin descontar pausas.':m==='avgExtra'?'Promedio sobre salidas con horario previsto, incluyendo las que no tuvieron tiempo adicional.':'Los totales acumulados dependen de la cantidad de marcaciones válidas.';
   return '<div class="aa-card"><h2>Comparación de '+(en?'entradas':'salidas')+'</h2><label>Comparar por<select id="aa-compare">'+options(metrics,m)+'</select></label>'+
-   (leader?'<div class="aa-winner"><span class="aa-winner-icon">'+(m==='late'?'!':'✓')+'</span><div><small>'+esc(metrics.find(x=>x[0]===m)[1]+(leaders.length>1?' · Empate':''))+'</small><strong>'+esc(leaders.map(x=>x.name).join(' y '))+'</strong><small>'+esc(atmAAValue(m,leader[m]))+'</small></div></div>':'')+
+   (leader?'<div class="aa-winner'+(m==='late'?' aa-winner-warning':'')+'"><span class="aa-winner-icon">'+(m==='late'?'!':'✓')+'</span><div><small>'+esc(metrics.find(x=>x[0]===m)[1]+(leaders.length>1?' · Empate':''))+'</small><strong>'+esc(leaders.map(x=>x.name).join(' y '))+'</strong><small>'+esc(atmAAValue(m,leader[m]))+'</small></div></div>':'')+
    (bars||'<p class="aa-empty">No hay registros válidos para comparar.</p>')+(unavailable.length?'<p class="aa-note">Sin registros válidos para este indicador: '+esc(unavailable.map(x=>x.name).join(', '))+'.</p>':'')+'<p class="aa-note">'+esc(note)+'</p></div><div class="aa-card"><h2>Resultados por empleado</h2>'+detail+'</div>';
  }
  function renderResult(){
