@@ -258,12 +258,12 @@
 #app.is-admin .chat-list-button{min-height:68px}
 
 
-/* Grok: acceso externo para empleados. IA Chat permanece en el menú del taller. */
+/* Grok: acceso externo. El chat interno permanece en el menú del taller. */
 #app.atm-has-bottom-nav .nav button[data-tab="grok"]{color:#151b18}
 #app.atm-has-bottom-nav .nav button[data-tab="grok"] .symbol svg{fill:currentColor;stroke:none}
 #app .atm-menu-ia-chat .ico svg,#app .atm-grok-option .ico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #app .atm-menu-ia-chat .atm-ia-unread{margin-left:auto;min-width:21px;text-align:center;background:#0b7957;color:#fff;border-radius:10px;padding:3px 6px;font-size:11px;font-weight:850}
-#app:not(.is-admin) .header button.mark{position:relative}
+#app .header button.mark{position:relative}
 #app .header .atm-logo-unread{position:absolute;right:1px;top:1px;min-width:16px;height:16px;padding:0 3px;border:1px solid white;border-radius:9px;display:grid;place-items:center;background:#b72b27;color:white;font-size:9px;line-height:14px;font-weight:900;z-index:2}
 #app .header .atm-logo-unread[hidden]{display:none}
 #app .atm-grok-sheet .dialog{max-height:94%;overflow-y:auto;overscroll-behavior:contain}
@@ -334,6 +334,11 @@
  #app .content .atm-task-drag-handle{display:grid;place-items:center;align-self:center;flex:0 0 30px;width:30px;min-height:43px;border:1px solid #bed6c9;border-radius:9px;background:#f0f7f2;color:#2b7652;font-size:22px;font-weight:850;letter-spacing:-4px;padding-right:3px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
  #app .content .atm-task-drag-handle:active{cursor:grabbing;background:#d5ebdd}
  #app .content .atm-task-add-cta{position:sticky;top:0;z-index:4;width:100%;min-height:46px;box-shadow:0 3px 12px #052a161d}
+ #app .content .atm-task-admin-actions{position:sticky;top:0;z-index:4;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:#f5f8f5}
+ #app .content .atm-task-admin-actions .atm-task-add-cta{position:static;min-width:0;box-shadow:none}
+ #app .content .atm-task-admin-actions .btn{min-width:0;min-height:46px;padding:9px 6px;line-height:1.25;white-space:normal;overflow-wrap:normal}
+ #app .content .atm-task-notice-cta{display:flex;align-items:center;justify-content:center;gap:5px}
+ #app .content .atm-task-notice-cta svg{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 
 /* Barra inferior: compacta en el navegador; reservar área segura solo en PWA a pantalla completa. */
 #app .nav{flex:0 0 auto;position:relative;z-index:3;padding:4px 5px 6px;width:100%;margin-top:auto;align-content:center}
@@ -904,6 +909,8 @@ html[data-atm-pilot-boot="agenda"] #atm-pilot-boot{background:#f5f8f5;color:#0e6
 .atd-admin .an-people,.atd-admin .an-minutes{display:flex;flex-wrap:wrap;gap:7px}
 .atd-admin .an-person,.atd-admin .an-minute{padding:9px 12px;font-size:12px}
 .atd-admin .an-person:disabled{opacity:.4;cursor:default}
+.atd-admin .an-fixed-person{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;width:100%;min-height:44px;font-size:14px;font-weight:750;overflow-wrap:anywhere}
+.atd-admin .an-fixed-person svg{width:20px;height:20px;flex:none;fill:none;stroke:#168564;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .atd-admin .an-selected{border-color:#168564!important;background:#16856422!important;color:inherit!important;box-shadow:inset 0 0 0 1px #168564}
 .atd-admin .an-types{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .atd-admin .an-type{padding:14px 5px;display:flex;flex-direction:column;align-items:center;gap:6px}
@@ -1976,12 +1983,23 @@ function pendingVehicleSummary(){
  if(!vehicles.length)return 'Sin vehículos pendientes';
  return vehicles.slice(0,2).map(esc).join(' · ')+(vehicles.length>2?' · +'+(vehicles.length-2)+' más':'');
 }
+/* The task shortcut uses the local, already loaded active profile; the existing
+   administrative RPC still authenticates and validates the actual recipient. */
+function atmAdminNoticeTarget(){
+ if(!me?.uuid||me.role!=='admin'||me.active===false||!cloud.ready||!employee||employee==='pending')return null;
+ const u=user(employee);
+ return u?.uuid&&u.active&&['employee','supervisor'].includes(u.role)?u:null;
+}
+function atmAdminEmployeeNoticeOpen(){
+ if(tab!=='tasks'||dialog||!atmAdminNoticeTarget())return;
+ tab='entry-notice-for-employee';thread=null;ctx=null;draft='';render();
+}
 function tasksHTML(){
  if(!employee)return '<div class="page">'+heading('Tareas','')+staff().map(u=>'<button class="item" data-a="employee" data-id="'+u.id+'"><span class="tech-name-chip">'+esc(u.name)+'</span>'+atmFollowupBadge(u.id)+'<span class="details"><small>'+[...jobs,...appointments].filter(j=>j.userId===u.id).length+' asignaciones</small></span><span class="tech-chevron">›</span></button>').join('')+
  '<div class="section-title" style="margin-top:7px">RECEPCIÓN</div><button class="item pending-access" data-a="pending"><span class="avatar" style="background:#faecca;color:#79530e">◷</span><span class="details"><strong>Pendientes de asignar</strong><small class="pending-vehicle-preview">'+pendingVehicleSummary()+'</small></span>›</button></div>';
  if(employee==='pending')return '<div class="page"><button class="btn ghost" data-a="backemployee">‹ Volver a técnicos</button>'+heading('Pendientes de asignar','')+calWeek('pending')+'<div class="row"><b style="font-size:13px">'+esc(fmt(day))+'</b><span class="pill">'+pendingBookings(day).length+' pendientes</span></div>'+(pendingPanel(day,true)||'<div class="card sub">No hay vehículos pendientes en esta fecha.</div>')+'</div>';
  const u=user(employee),work=displaySchedule(employee,day),referenceExtras=atmStandaloneReferenceHTML(employee,day);
- return '<div class="page"><button class="btn ghost" data-a="backemployee">‹ Volver a técnicos</button>'+heading(u.name,'ORDEN DE ATENCIÓN')+'<button class="btn atm-task-add-cta" data-a="newjob">＋ Agregar actividad</button>'+calWeek(employee)+'<div class="row"><b style="font-size:13px">'+esc(fmt(day))+'</b><button type="button" class="atm-task-log-button" data-a="employee-logs">📖 Bitácora</button></div><div class="row"><span class="pill">'+work.length+' actividades</span></div><div class="work-queue">'+(work.length?work.map((item,i)=>workWithLogsHTML(item,i,true,true)).join(''):'<div class="card sub">Todavía no hay trabajos asignados en este día.</div>')+atmOtherCard(employee,day)+referenceExtras+'</div></div>';
+ return '<div class="page"><button class="btn ghost" data-a="backemployee">‹ Volver a técnicos</button>'+heading(u.name,'ORDEN DE ATENCIÓN')+'<div class="atm-task-admin-actions"><button type="button" class="btn atm-task-add-cta" data-a="newjob">＋ Agregar actividad</button>'+(atmAdminNoticeTarget()?'<button type="button" class="btn ghost atm-task-notice-cta" data-a="atm-admin-employee-notice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13V8a6 6 0 0 0-12 0c0 7-3 7-3 9h11m-4 4h4m4-5v6m-3-3h6"/></svg><span>Nueva notificación</span></button>':'')+'</div>'+calWeek(employee)+'<div class="row"><b style="font-size:13px">'+esc(fmt(day))+'</b><button type="button" class="atm-task-log-button" data-a="employee-logs">📖 Bitácora</button></div><div class="row"><span class="pill">'+work.length+' actividades</span></div><div class="work-queue">'+(work.length?work.map((item,i)=>workWithLogsHTML(item,i,true,true)).join(''):'<div class="card sub">Todavía no hay trabajos asignados en este día.</div>')+atmOtherCard(employee,day)+referenceExtras+'</div></div>';
 }
 
 function inboxHTML(){return '<div class="page">'+'<div class="row">'+heading('Avisos y mensajes','')+'<button class="btn ghost" data-a="allmenu" aria-label="Opciones de avisos">⋮</button></div><div class="stack">'+staff().map(u=>{const m=convo(u.id).slice(-1)[0],n=unreadCount(u.id);return '<button class="item chat-list-button" data-a="openchat" data-id="'+u.id+'"><span class="chat-name-chip">'+esc(u.name)+'</span><span class="details"><small class="chat-preview">'+esc(m?.text||'Sin avisos todavía')+'</small></span>'+(n?'<span class="unread-number">'+n+'</span>':'')+'<span class="chat-chevron">›</span></button>'}).join('')+'</div></div>'}
@@ -2161,7 +2179,7 @@ if(atmTaskDialogType(dialog.type)){
  else if(dialog.type==='accountmenu'){
  h='<div class="row"><h3>Opciones del taller</h3><button class="btn ghost" data-a="close" aria-label="Cerrar menú">×</button></div>'+
 
- (atmGrokAllowed()?atmGrokIAChatMenuHTML():'')+
+ (atmInternalChatMenuAllowed()?atmGrokIAChatMenuHTML():'')+
  (me?.role==='admin'?'<button type="button" class="opt atm-menu-logs" data-a="openlogs"><span class="ico">'+ATM_HEADER_LOGS+'</span><span><strong>Bitácoras</strong></span></button>':'')+
  (atmRingAdminAllowed()?'<button type="button" class="opt" data-atm-ring-open><span class="ico">'+ATM_RING_ICON+'</span><span><strong>Timbre ATM</strong></span></button>':'')+
  (atmAttendanceAdminAllowed()?'<button type="button" class="opt atm-menu-attendance" data-a="atm-attendance-admin"><span class="ico">'+ATM_AA_CLOCK+'</span><span><strong>Asistencia</strong></span></button>':'')+
@@ -2661,7 +2679,7 @@ window.addEventListener('popstate',e=>{
  if(!previous||stale){const current=snapshotState();history.pushState(current,'');lastHistoryJSON=JSON.stringify(current);}
 });
 
-function drawMain(keep=false){if(tab==='attendance'&&!atmAttendanceAdminAllowed())tab='calendar';if(tab==='attendance'&&atmAttendanceAdminAllowed()&&cloud.ready){head.style.display='flex';atmAttendanceAdminMount();return}if(tab==='entry-notices'&&me?.role!=='admin')tab='calendar';if(tab==='entry-notices'&&me?.role==='admin'&&cloud.ready){head.style.display='flex';atmEntryAdminMount();return}let scroll=keep?main.scrollTop:0;
+function drawMain(keep=false){if(tab==='attendance'&&!atmAttendanceAdminAllowed())tab='calendar';if(tab==='attendance'&&atmAttendanceAdminAllowed()&&cloud.ready){head.style.display='flex';atmAttendanceAdminMount();return}if(['entry-notices','entry-notice-for-employee'].includes(tab)&&me?.role!=='admin')tab='calendar';if(['entry-notices','entry-notice-for-employee'].includes(tab)&&me?.role==='admin'&&cloud.ready){head.style.display='flex';atmEntryAdminMount(tab==='entry-notice-for-employee');return}let scroll=keep?main.scrollTop:0;
 const oldChat=keep?main.querySelector('#messages'):null;
 const lastChatScroll=oldChat?.scrollTop??null;
 const wasAtChatBottom=!!oldChat&&oldChat.scrollHeight-oldChat.clientHeight-oldChat.scrollTop<90;
@@ -2724,9 +2742,12 @@ function atmGrokHistoryDialog(p){
  const {message,launching,...rest}=p;
  return rest;
 }
+function atmInternalChatMenuAllowed(account=me){
+ return atmGrokAllowed(account)||!!account&&account.role==='admin'&&account.active!==false;
+}
 function atmGrokIAChatMenuHTML(){
  let count=0;try{count=Math.max(0,Number(totalUnread())||0)}catch(_){}
- return '<button type="button" class="opt atm-menu-ia-chat" data-a="atm-open-ia-chat"><span class="ico">'+ATM_NAV_CHAT+'</span><span class="grow"><strong>IA Chat</strong></span>'+
+ return '<button type="button" class="opt atm-menu-ia-chat" data-a="atm-open-ia-chat"><span class="ico">'+ATM_NAV_CHAT+'</span><span class="grow"><strong>'+(me?.role==='admin'?'Chat':'IA Chat')+'</strong></span>'+
  (count?'<span class="atm-ia-unread" aria-label="'+count+' avisos sin leer">'+(count>99?'99+':count)+'</span>':'')+'›</button>';
 }
 function atmGrokVehicles(){
@@ -2783,10 +2804,24 @@ function atmGrokOpen(){
  showDialog({type:'atm-grok-menu',owner:atmGrokActor()});
 }
 function atmGrokOpenIAChat(){
- if(!atmGrokAllowed()||dialog?.type!=='accountmenu')return;
+ if(!atmInternalChatMenuAllowed()||dialog?.type!=='accountmenu')return;
  closeDialog();
  if(tab!=='chat'){tab='chat';thread=null;employee=null;ctx=null;draft='';render();}
  atmRefreshChatOnEntry();
+}
+/* Admin opens WhatsApp itself, never the employee category menu. Android
+   Chrome may not expose WhatsApp's app activity, so provide a number-specific
+   universal-link fallback. The OS/WhatsApp controls the active account. */
+function atmAdminGrokURL(ua=navigator.userAgent){
+ const fallback='https://wa.me/'+ATM_GROK_PHONE;
+ if(/Android/i.test(ua))return 'intent://app#Intent;scheme=whatsapp;action=android.intent.action.VIEW;S.browser_fallback_url='+encodeURIComponent(fallback)+';end';
+ if(/iPhone|iPad|iPod/i.test(ua))return 'whatsapp://app';
+ return 'https://web.whatsapp.com/';
+}
+function atmAdminGrokOpen(){
+ if(me?.role!=='admin'||me.active===false||dialog)return;
+ try{window.location.assign(atmAdminGrokURL())}
+ catch(e){try{window.location.assign('https://wa.me/'+ATM_GROK_PHONE)}catch(_){notify('No se pudo abrir WhatsApp. Reintentá.')}}
 }
 function atmGrokOpenCategory(id){
  if(dialog?.type!=='atm-grok-menu'||!atmGrokCurrent(dialog))return;
@@ -2853,7 +2888,7 @@ root.addEventListener('submit',e=>{
 
 function atmNavTabs(){
  if(!me)return [];
- return me.role==='admin'?[['calendar','Calendario',ATM_NAV_CALENDAR],['tasks','Tareas',ATM_NAV_TASKS],['chat','Chat',ATM_NAV_CHAT],['entry-notices','Notificaciones','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>']]:
+ return me.role==='admin'?[['calendar','Calendario',ATM_NAV_CALENDAR],['tasks','Tareas',ATM_NAV_TASKS],['grok','Grok',ATM_NAV_GROK],['entry-notices','Notificaciones','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>']]:
   [['calendar','Calendario',ATM_NAV_CALENDAR],atmGrokAllowed()?['grok','Grok',ATM_NAV_GROK]:['chat','IA Chat',ATM_NAV_CHAT],['records','Registros',ATM_NAV_RECORDS]];
 }
 function atmHeaderActionsHTML(chatDetail=false){
@@ -2866,7 +2901,7 @@ function atmHeaderActionsHTML(chatDetail=false){
  return buttons.length?'<div class="atm-header-actions'+(chatDetail?' atm-chat-portals':'')+(buttons.length===4?' atm-header-four':buttons.length===3?' atm-header-three':'')+'">'+buttons.join('')+'</div>':'';
 }
 function atmHeaderBrandHTML(){
- const mark='<button type="button" class="mark" data-a="atm-account-menu" aria-label="Abrir menú del taller" title="Opciones del taller">'+logoIMG()+(atmGrokAllowed()?'<span class="atm-logo-unread" hidden aria-hidden="true"></span>':'')+'</button>';
+ const mark='<button type="button" class="mark" data-a="atm-account-menu" aria-label="Abrir menú del taller" title="Opciones del taller">'+logoIMG()+(atmInternalChatMenuAllowed()?'<span class="atm-logo-unread" hidden aria-hidden="true"></span>':'')+'</button>';
  const name='<strong>ATM Manager</strong><small>AUTOMOTRIZ MEDINA SV</small>';
  return atmCardsPortalUrl()?'<div class="atm-admin-brand">'+mark+name+'</div>':atmAttendanceIsDemo()?'<div class="atm-pilot-brand">'+mark+name+'</div>':mark+'<div class="grow">'+name+'</div>';
 }
@@ -2878,11 +2913,11 @@ function atmRenderBottomNavigation(){
  try{chatCount=Number(totalUnread())||0;}catch(e){console.warn('Contador de chat no disponible:',e);}
  try{calendarCount=unreadCalendar().length||0;}catch(e){console.warn('Contador de calendario no disponible:',e);}
  const logoBadge=head.querySelector('.atm-logo-unread');
- if(logoBadge){logoBadge.hidden=!chatCount;logoBadge.textContent=chatCount>99?'99+':String(chatCount);logoBadge.parentElement.setAttribute('aria-label',chatCount?'Abrir menú del taller · '+chatCount+' avisos sin leer en IA Chat':'Abrir menú del taller');}
+ if(logoBadge){logoBadge.hidden=!chatCount;logoBadge.textContent=chatCount>99?'99+':String(chatCount);logoBadge.parentElement.setAttribute('aria-label',chatCount?'Abrir menú del taller · '+chatCount+' avisos sin leer en '+(admin?'Chat':'IA Chat'):'Abrir menú del taller');}
  nav.style.display='grid';
  nav.style.gridTemplateColumns='repeat('+tabs.length+',minmax(0,1fr))';
  nav.innerHTML=tabs.map(([key,title,symbol])=>
-  '<button type="button" data-tab="'+key+'" class="'+(key===tab||(key==='records'&&tab==='logs'&&!admin)?'active':'')+'">'+
+  '<button type="button" data-tab="'+key+'" class="'+(key===tab||(key==='tasks'&&tab==='entry-notice-for-employee'&&admin)||(key==='records'&&tab==='logs'&&!admin)?'active':'')+'">'+
   '<span class="symbol">'+symbol+'</span><span class="atm-nav-label">'+esc(title)+'</span>'+
   (key==='chat'&&chatCount?'<span class="nav-unread">'+chatCount+'</span>':
    key==='calendar'&&calendarCount?'<span class="nav-unread">'+calendarCount+'</span>':key==='entry-notices'&&(atmEntryAdminPending+atmPunctAdminPending)?'<span class="nav-unread">'+(atmEntryAdminPending+atmPunctAdminPending)+'</span>':'')+
@@ -3353,16 +3388,23 @@ window.addEventListener('pagehide',()=>{if(atmExitScreen)atmExitRemove()});
 window.addEventListener('pageshow',event=>{if(event.persisted&&history.state?.atmExitPilot)atmExitReturnHome()});
 
 /* Administrative pilot notices. No demo rows; only server-confirmed records. */
-function atmEntryAdminMount(){
+function atmEntryAdminMount(shortcut=false){
  if(me?.role!=='admin')return;
  atmRingStyles();
- const actor=String(me.uuid);
+ const actor=String(me.uuid),target=shortcut?atmAdminNoticeTarget():null;
+ if(shortcut&&!target){tab='tasks';employee=null;syncHistory(true);render();notify('El técnico ya no está disponible.');return}
+ const route=shortcut?'entry-notice-for-employee':'entry-notices',targetId=target?String(target.uuid):'';
  const existing=main.querySelector('.atd-admin');
- if(existing?.dataset.owner===actor)return;
- const host=document.createElement('div');host.className='atd-admin';host.dataset.owner=actor;main.replaceChildren(host);
+ if(existing?.dataset.owner===actor&&existing.dataset.shortcutRecipient===targetId)return;
+ const host=document.createElement('div');host.className='atd-admin';host.dataset.owner=actor;host.dataset.shortcutRecipient=targetId;main.replaceChildren(host);
  const q=sel=>host.querySelector(sel);
- const live=()=>me?.role==='admin'&&String(me.uuid)===actor&&tab==='entry-notices'&&host.isConnected;
- let data={people:[],notices:[],punctuality:[]},filter='all',view='list',busy=false,requestId=null,requestFingerprint=null,requestBatch=[],anchor=null;
+ const live=()=>me?.role==='admin'&&me.active!==false&&String(me.uuid)===actor&&tab===route&&host.isConnected&&(!shortcut||String(atmAdminNoticeTarget()?.uuid||'')===targetId);
+ // A shortcut does not download the notice history or attendance records.
+ let data={people:shortcut?[{id:targetId,name:target.name||target.username,enabled:true}]:[],notices:[],punctuality:[]},filter='all',view='list',busy=false,requestId=null,requestFingerprint=null,requestBatch=[],anchor=null;
+ function returnToTasks(){
+  if(!live())return;
+  tab='tasks';syncHistory(true);render();
+ }
  const states={pending:'Pendiente',running:'En ejecución',finished:'Finalizada',expired:'Tiempo cumplido',read:'Leído'};
  function now(){return anchor?anchor.ms+Math.max(0,performance.now()-anchor.mono):Date.now()}
  function stateOf(n){return n.state==='running'&&Date.parse(n.deadline)<=now()?'expired':n.state}
@@ -3394,13 +3436,14 @@ function atmEntryAdminMount(){
   view=n?'edit':'create';requestId=null;requestFingerprint=null;requestBatch=[];host.dataset.edit=n?.id||'';
   const people=data.people;
   host.innerHTML='<div class="an-section-title"><button type="button" class="an-back" data-action="list" aria-label="Volver">‹</button><h1>'+(n?'Editar notificación':'Nueva notificación')+'</h1></div>'+
-  '<label>Destinatarios</label><div class="an-people"><button type="button" class="an-person" data-person="all" '+(n?'disabled':'')+' aria-pressed="false">Todos</button>'+people.map(p=>'<button type="button" class="an-person" data-person="'+esc(p.id)+'" '+(p.enabled?'aria-pressed="false"':'disabled')+'>'+esc(p.name||p.username)+'</button>').join('')+'</div>'+
+  (shortcut?'<label>Destinatario</label><div class="an-people"><div class="an-person an-selected an-fixed-person"><span>'+esc(target.name||target.username)+'</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></div></div>':
+   '<label>Destinatarios</label><div class="an-people"><button type="button" class="an-person" data-person="all" '+(n?'disabled':'')+' aria-pressed="false">Todos</button>'+people.map(p=>'<button type="button" class="an-person" data-person="'+esc(p.id)+'" '+(p.enabled?'aria-pressed="false"':'disabled')+'>'+esc(p.name||p.username)+'</button>').join('')+'</div>')+
    '<label>Tipo de notificación</label><div class="an-types"><button type="button" class="an-type" data-kind="info"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 6 9 7 9-7"/></svg><strong>Sin tiempo</strong><small>Mensaje · confirmar lectura</small></button><button type="button" class="an-type an-selected" data-kind="task"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></svg><strong>Con tiempo</strong><small>Tarea · tiempo de cumplimiento</small></button></div>'+
   '<form class="an-form"><label for="an-title">Título</label><input id="an-title" name="title" maxlength="120" required><label for="an-message">Descripción</label><textarea id="an-message" name="message" maxlength="3000" rows="4" required></textarea>'+
   '<div class="an-duration"><label>Tiempo de cumplimiento</label><div class="an-minutes">'+[10,20,30,60].map(m=>'<button type="button" class="an-minute '+(m===20?'an-selected':'')+'" data-min="'+m+'">'+m+' min</button>').join('')+'</div><div class="an-custom"><input type="number" name="minutes" min="1" max="1440" value="20"><span>minutos · tiempo personalizado</span></div></div>'+
   '<label for="an-delivery">Entrega</label><select name="delivery" id="an-delivery"><option value="next">En el próximo ingreso</option><option value="scheduled">En el ingreso del día programado</option></select><input type="date" name="date" min="'+atmActualToday()+'" hidden style="margin-top:8px">'+
   '<div class="an-error" role="alert"></div><button type="submit" class="an-primary">'+(n?'Guardar cambios':'Enviar notificación')+'</button></form>';
-  host.dataset.kind=n?.kind||'task';host.dataset.recipient=n?.recipient_id||'';
+  host.dataset.kind=n?.kind||'task';host.dataset.recipient=shortcut?targetId:n?.recipient_id||'';
   host.querySelectorAll('[data-person]').forEach(x=>{const on=host.dataset.recipient===x.dataset.person;x.classList.toggle('an-selected',on);x.setAttribute('aria-pressed',String(on))});
   host.querySelectorAll('[data-kind]').forEach(x=>x.classList.toggle('an-selected',x.dataset.kind===host.dataset.kind));
   q('.an-duration').hidden=host.dataset.kind!=='task';q('[name="minutes"]').disabled=host.dataset.kind!=='task';
@@ -3421,7 +3464,7 @@ function atmEntryAdminMount(){
   host.dataset.detail=id;
  }
  async function refresh(returnDetail=false){
-  if(busy||!live())return;
+  if(shortcut||busy||!live())return;
   busy=true;const id=returnDetail?host.dataset.detail:null;
   if(!host.children.length)host.innerHTML='<h1>Notificaciones</h1><p>Cargando…</p><div class="an-error"></div>';
   try{
@@ -3445,7 +3488,7 @@ function atmEntryAdminMount(){
   }
   if(b.dataset.filter){filter=b.dataset.filter;renderList();return}
   if(b.dataset.detail){detail(b.dataset.detail);return}
-  if(b.dataset.action==='list'){filter='all';renderList();return}
+  if(b.dataset.action==='list'){if(shortcut){returnToTasks();return}filter='all';renderList();return}
   if(b.dataset.action==='create'){renderCreate();return}
   if(b.dataset.action==='refresh'){refresh(view==='detail');return}
   if(b.dataset.action==='edit'){const n=data.notices.find(x=>x.id===host.dataset.detail);if(n)renderCreate(n);return}
@@ -3459,7 +3502,7 @@ function atmEntryAdminMount(){
     data.notices=data.notices.filter(x=>x.id!==n.id);filter='all';renderList();
    }).catch(e=>{if(live())error.textContent=e.message}).finally(()=>{busy=false;if(b.isConnected)b.disabled=false});return;
   }
-  if(b.dataset.person&&!b.disabled){
+  if(!shortcut&&b.dataset.person&&!b.disabled){
    const selected=host.dataset.recipient!==b.dataset.person;host.dataset.recipient=selected?b.dataset.person:'';
    host.querySelectorAll('[data-person]').forEach(x=>{const on=host.dataset.recipient===x.dataset.person;x.classList.toggle('an-selected',on);x.setAttribute('aria-pressed',String(on))});return;
   }
@@ -3471,11 +3514,11 @@ function atmEntryAdminMount(){
  host.addEventListener('submit',async e=>{
   if(!e.target.matches('.an-form'))return;e.preventDefault();
   if(busy||!live())return;
-  const form=e.target,fd=new FormData(form),kind=host.dataset.kind,recipient=host.dataset.recipient;
+  const form=e.target,fd=new FormData(form),kind=host.dataset.kind,recipient=shortcut?targetId:host.dataset.recipient;
   const title=String(fd.get('title')||'').trim(),message=String(fd.get('message')||'').trim(),minutes=Number(fd.get('minutes'));
   const existing=data.notices.find(x=>x.id===host.dataset.edit),deliver_on=fd.get('delivery')==='scheduled'?String(fd.get('date')||''):atmActualToday();
   const error=q('.an-error');error.textContent='';
-  if(!recipient||!title||!message||(kind==='task'&&(!Number.isInteger(minutes)||minutes<1||minutes>1440))||!deliver_on||(deliver_on<atmActualToday()&&deliver_on!==existing?.deliver_on)){error.textContent='Revisá los destinatarios, el contenido, el tiempo y la fecha.';return}
+  if(!recipient||!['info','task'].includes(kind)||!title||!message||(kind==='task'&&(!Number.isInteger(minutes)||minutes<1||minutes>1440))||!deliver_on||(deliver_on<atmActualToday()&&deliver_on!==existing?.deliver_on)){error.textContent='Revisá los destinatarios, el contenido, el tiempo y la fecha.';return}
   const selected=recipient==='all'?data.people.filter(p=>p.enabled).map(p=>p.id):[recipient];
   if(!selected.length||selected.some(id=>!data.people.some(p=>p.id===id&&p.enabled))||(existing&&recipient==='all')){error.textContent='Seleccioná un destinatario válido.';return}
   const payload={recipient_id:recipient,title,message,kind,minutes:kind==='task'?minutes:null,deliver_on};
@@ -3483,13 +3526,20 @@ function atmEntryAdminMount(){
   busy=true;const submit=form.querySelector('[type="submit"]');submit.disabled=true;submit.textContent=existing?'Guardando…':'Enviando…';
   try{
    const result=await atmEntryRPC(existing?'admin_update':recipient==='all'?'admin_create_many':'admin_create',existing?{...payload,id:existing.id,revision:Number(existing.revision)||0}:recipient==='all'?{...payload,requests:requestBatch}:{...payload,request_id:requestId});if(!live())return;
-   const notices=recipient==='all'?result.notices:[result.notice];if(!result.ok||!Array.isArray(notices)||notices.length!==selected.length||notices.some(n=>!n?.id))throw Error('Envío no confirmado.');
+   const notices=recipient==='all'?result.notices:[result.notice];if(!result.ok||!Array.isArray(notices)||notices.length!==selected.length||notices.some(n=>!n?.id)||(shortcut&&String(notices[0].recipient_id)!==targetId))throw Error('Envío no confirmado.');
+    if(shortcut){
+     if(group(notices[0])==='pending')atmEntryAdminPending+=1;
+     returnToTasks();notify('Notificación enviada a '+(target.name||target.username)+'.');return;
+    }
    const ids=new Set(notices.map(n=>n.id));data.notices=[...notices.map(n=>({...n,recipient:data.people.find(p=>p.id===n.recipient_id)?.name||'Empleado'})),...data.notices.filter(x=>!ids.has(x.id))];filter='all';renderList();
   }catch(err){if(live())error.textContent=err.message}
   finally{busy=false;if(submit.isConnected){submit.disabled=false;submit.textContent=existing?'Guardar cambios':'Enviar notificación'}}
  });
- document.addEventListener('atm-punct-admin-refresh',()=>{if(live()&&view==='list'&&!busy)refresh()},{signal:(()=>{const a=new AbortController();const obs=new MutationObserver(()=>{if(!host.isConnected){a.abort();obs.disconnect()}});obs.observe(main,{childList:true});return a.signal})()});
- refresh();
+ if(shortcut){renderCreate();main.scrollTop=0}
+ else{
+  document.addEventListener('atm-punct-admin-refresh',()=>{if(live()&&view==='list'&&!busy)refresh()},{signal:(()=>{const a=new AbortController();const obs=new MutationObserver(()=>{if(!host.isConnected){a.abort();obs.disconnect()}});obs.observe(main,{childList:true});return a.signal})()});
+  refresh();
+ }
 }
 
 
@@ -4844,7 +4894,7 @@ root.addEventListener('click',e=>{
  }
 },true);
 
-root.addEventListener('click',e=>{if(Date.now()<blockedClick&&(e.target.closest('[data-a="date"]')||e.target.closest('[data-a="editjob"]')||e.target.closest('[data-a="editbooking"]')||e.target.closest('[data-a="atm-edit-standalone"]')))return;const navbtn=e.target.closest('[data-tab]');if(navbtn){if(navbtn.dataset.tab==='grok'){atmGrokOpen();return;}if(navbtn.dataset.tab==='vineta'){atmQrOpen();return;}if(navbtn.dataset.tab==='gestion'){atmQrOpen('vehicles');return;}if(navbtn.dataset.tab==='facturas'){atmQrOpen('invoices');return;}if(navbtn.dataset.tab==='tarjetas'){atmQrOpen('cards');return;}if(navbtn.dataset.tab==='records'&&tab==='chat'&&(ctx||draft.trim()||main.querySelector('#draft')?.value?.trim())){notify('Guardá o cancelá la redacción antes de abrir Registros.');return;}if(me?.role!=='admin'&&navbtn.dataset.tab==='calendar'&&tab==='calendar'&&unreadCalendar().length){atmAcknowledgeCalendarBadge();return;}tab=navbtn.dataset.tab;employee=null;thread=null;ctx=null;draft='';closeDialog();render();if(tab==='chat')atmRefreshChatOnEntry();return}const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(a==='atm-open-ia-chat'){atmGrokOpenIAChat();return;}if(a==='atm-grok-category'){atmGrokOpenCategory(b.dataset.category);return;}if(a==='atm-grok-vehicle'){atmGrokSelectVehicle(b.dataset.key);return;}if(a==='atm-grok-back'){atmGrokBack();return;}if(a==='atm-open-calendar-change'){viewCalendarChange(b.dataset.id);return}if(a==='atm-log-editor-cancel'&&dialog?.type==='logeditor'){ctx=null;draft='';closeDialog();render();return}
+root.addEventListener('click',e=>{if(Date.now()<blockedClick&&(e.target.closest('[data-a="date"]')||e.target.closest('[data-a="editjob"]')||e.target.closest('[data-a="editbooking"]')||e.target.closest('[data-a="atm-edit-standalone"]')))return;const navbtn=e.target.closest('[data-tab]');if(navbtn){if(navbtn.dataset.tab==='grok'){if(me?.role==='admin')atmAdminGrokOpen();else atmGrokOpen();return;}if(navbtn.dataset.tab==='tasks'&&tab==='entry-notice-for-employee'&&me?.role==='admin'){tab='tasks';closeDialog();syncHistory(true);render();return;}if(navbtn.dataset.tab==='vineta'){atmQrOpen();return;}if(navbtn.dataset.tab==='gestion'){atmQrOpen('vehicles');return;}if(navbtn.dataset.tab==='facturas'){atmQrOpen('invoices');return;}if(navbtn.dataset.tab==='tarjetas'){atmQrOpen('cards');return;}if(navbtn.dataset.tab==='records'&&tab==='chat'&&(ctx||draft.trim()||main.querySelector('#draft')?.value?.trim())){notify('Guardá o cancelá la redacción antes de abrir Registros.');return;}if(me?.role!=='admin'&&navbtn.dataset.tab==='calendar'&&tab==='calendar'&&unreadCalendar().length){atmAcknowledgeCalendarBadge();return;}tab=navbtn.dataset.tab;employee=null;thread=null;ctx=null;draft='';closeDialog();render();if(tab==='chat')atmRefreshChatOnEntry();return}const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(a==='atm-open-ia-chat'){atmGrokOpenIAChat();return;}if(a==='atm-admin-employee-notice'){atmAdminEmployeeNoticeOpen();return;}if(a==='atm-grok-category'){atmGrokOpenCategory(b.dataset.category);return;}if(a==='atm-grok-vehicle'){atmGrokSelectVehicle(b.dataset.key);return;}if(a==='atm-grok-back'){atmGrokBack();return;}if(a==='atm-open-calendar-change'){viewCalendarChange(b.dataset.id);return}if(a==='atm-log-editor-cancel'&&dialog?.type==='logeditor'){ctx=null;draft='';closeDialog();render();return}
 if(a==='atm-log-editor-draft'&&dialog?.type==='logeditor'&&me?.role!=='admin'&&ctx?.category==='Registrar bitácora'){
  draft=overlay.querySelector('#atm-log-text')?.value||draft;
  if(ctx.jobId!=null)drafts[me.id+':'+ctx.jobId]=draft;
@@ -4913,7 +4963,7 @@ if(a==='atm-delete-standalone-open'){
   if(!cloud.ready||cloud.busy||cloud.loading||cloud.retryPaused||draftSignature()!==cloud.revision){notify('Primero deben terminar de sincronizarse los cambios pendientes.');return;}
   atmLogAskDelete('ids',target.ids,null,'tarea '+target.vehicle+' · '+(user(target.employeeId)?.name||'Técnico')+' · '+fmt(target.day),target);return;
  }
- if(a==='newjob'){showDialog({type:'newjob'});return}if(a==='editjob'){if(me?.role==='admin'&&jobs.some(x=>x.id===Number(b.dataset.job)))showDialog({type:'editjob',id:Number(b.dataset.job)});return}if(a==='prev'||a==='next'){day=dayAdd(day,a==='prev'?-7:7);week=day;render();return}if(a==='date'){day=b.dataset.day;week=day;render();return}if(a==='employee'){employee=Number(b.dataset.id);render();return}if(a==='pending'){employee='pending';filter='all';render();return}if(a==='backemployee'){employee=null;render();return}if(a==='atm-followup-open'&&me?.role==='admin'){atmOpenUnreadFollowups(Number(b.dataset.id));return}if(a==='openchat'){thread=Number(b.dataset.id);ctx=null;draft='';adminAllowReply=false;render();atmRefreshChatOnEntry();return}if(a==='gotonotices'){tab='chat';thread=null;ctx=null;draft='';render();atmRefreshChatOnEntry();return}if(a==='atm-chat-restore-history'&&dialog?.type==='chatmenu'){atmRestoreChatHistory();return;}
+ if(a==='newjob'){showDialog({type:'newjob'});return}if(a==='editjob'){if(me?.role==='admin'&&jobs.some(x=>x.id===Number(b.dataset.job)))showDialog({type:'editjob',id:Number(b.dataset.job)});return}if(a==='prev'||a==='next'){day=dayAdd(day,a==='prev'?-7:7);week=day;render();return}if(a==='date'){day=b.dataset.day;week=day;render();return}if(a==='employee'){employee=Number(b.dataset.id);render();return}if(a==='pending'){employee='pending';filter='all';render();return}if(a==='backemployee'){employee=null;render();return}if(a==='atm-followup-open'&&me?.role==='admin'){atmOpenUnreadFollowups(Number(b.dataset.id));return}if(a==='openchat'){thread=Number(b.dataset.id);ctx=null;draft='';adminAllowReply=false;render();atmRefreshChatOnEntry();return}if(a==='gotonotices'){if(me?.role==='admin'){closeDialog();tab='entry-notices';employee=null;thread=null;ctx=null;draft='';render();return}tab='chat';thread=null;ctx=null;draft='';render();atmRefreshChatOnEntry();return}if(a==='atm-chat-restore-history'&&dialog?.type==='chatmenu'){atmRestoreChatHistory();return;}
 if(a==='atm-chat-edit'&&dialog?.type==='atm-chat-message-actions'&&me?.role==='admin'){
  const m=messages.find(x=>x.uuid===dialog.uuid);
  if(atmCanAdminManageChatMessage(m))
