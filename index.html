@@ -2809,19 +2809,44 @@ function atmGrokOpenIAChat(){
  if(tab!=='chat'){tab='chat';thread=null;employee=null;ctx=null;draft='';render();}
  atmRefreshChatOnEntry();
 }
-/* Admin opens WhatsApp itself, never the employee category menu. Android
-   Chrome may not expose WhatsApp's app activity, so provide a number-specific
-   universal-link fallback. The OS/WhatsApp controls the active account. */
+/* Mobile: hand off to the installed WhatsApp using its send route, never
+   load a wa.me intermediary in the ATM Manager window. Unqualified Android
+   intents let Android use its installed/default Messenger or Business app. */
+function atmGrokExternalURL(url,ua=navigator.userAgent){
+ const link=new URL(url);
+ if(link.origin!=='https://wa.me'||link.pathname!=='/'+ATM_GROK_PHONE)throw Error('Enlace de Grok no válido.');
+ const query='phone='+ATM_GROK_PHONE+(link.searchParams.has('text')?'&text='+encodeURIComponent(link.searchParams.get('text')):'');
+ if(/Android/i.test(ua)){
+  // Chromium-based PWAs support Android intent URIs; other Android
+  // browsers can use the underlying custom scheme. No web fallback.
+  if(/Chrome|Chromium|CriOS|EdgA|SamsungBrowser|OPR/i.test(ua))return 'intent://send?'+query+'#Intent;scheme=whatsapp;action=android.intent.action.VIEW;end';
+  return 'whatsapp://send?'+query;
+ }
+ if(/iPhone|iPad|iPod/i.test(ua))return 'whatsapp://send?'+query;
+ return link.href;
+}
+function atmGrokOpenExternal(url){
+ // The anchor is activated synchronously by the original tap or submit.
+ // A separate browsing context protects the current ATM agenda/session even
+ // if the browser cannot resolve the app. Never navigate window.location.
+ const a=document.createElement('a');
+ a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.hidden=true;
+ document.body.appendChild(a);
+ try{a.click()}finally{a.remove()}
+}
 function atmAdminGrokURL(ua=navigator.userAgent){
- const fallback='https://wa.me/'+ATM_GROK_PHONE;
- if(/Android/i.test(ua))return 'intent://app#Intent;scheme=whatsapp;action=android.intent.action.VIEW;S.browser_fallback_url='+encodeURIComponent(fallback)+';end';
+ // On Android the documented iOS 'app' route does not reliably resolve.
+ // The native send route to the approved number avoids the browser landing.
+ // This opens the chat (self-chat if that number is the active account);
+ // choosing a WhatsApp account or inbox is controlled by the installed app.
+ if(/Android/i.test(ua))return atmGrokExternalURL('https://wa.me/'+ATM_GROK_PHONE,ua);
  if(/iPhone|iPad|iPod/i.test(ua))return 'whatsapp://app';
  return 'https://web.whatsapp.com/';
 }
 function atmAdminGrokOpen(){
  if(me?.role!=='admin'||me.active===false||dialog)return;
- try{window.location.assign(atmAdminGrokURL())}
- catch(e){try{window.location.assign('https://wa.me/'+ATM_GROK_PHONE)}catch(_){notify('No se pudo abrir WhatsApp. Reintentá.')}}
+ try{atmGrokOpenExternal(atmAdminGrokURL())}
+ catch(e){notify('No se pudo abrir WhatsApp. Revisá que esté instalado y reintentá.')}
 }
 function atmGrokOpenCategory(id){
  if(dialog?.type!=='atm-grok-menu'||!atmGrokCurrent(dialog))return;
@@ -2860,10 +2885,10 @@ function atmGrokLink(categoryId,vehicle='',body=''){
 function atmGrokNavigate(url){
  if(!atmGrokCurrent(dialog)||dialog.launching)return;
  const p=dialog;p.launching=true;
- // Navegación inmediata dentro del gesto de pulsar Enviar; no hay ventanas
- // emergentes ni solicitudes asíncronas entre el gesto y el enlace universal.
- try{window.location.assign(url)}
- catch(e){p.launching=false;notify('No se pudo abrir WhatsApp. Reintentá.');return}
+ // Handoff nativo inmediato dentro de pulsar Enviar, manteniendo ATM
+ // Manager en su ventana y conservando íntegro el mensaje preparado.
+ try{atmGrokOpenExternal(atmGrokExternalURL(url))}
+ catch(e){p.launching=false;notify('No se pudo abrir WhatsApp. Revisá que esté instalado y reintentá.');return}
  // Cierra el menú antes de volver a ATM Manager; no confirma un envío externo.
  closeDialog();
 }
