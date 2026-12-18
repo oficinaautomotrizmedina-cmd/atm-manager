@@ -257,6 +257,27 @@
 #app.is-admin .chat-chevron{margin-left:auto;font-size:20px;line-height:1;color:#326c4c;font-weight:800;flex-shrink:0;padding-left:2px}
 #app.is-admin .chat-list-button{min-height:68px}
 
+
+/* Grok: acceso externo para empleados. IA Chat permanece en el menú del taller. */
+#app.atm-has-bottom-nav .nav button[data-tab="grok"]{color:#151b18}
+#app.atm-has-bottom-nav .nav button[data-tab="grok"] .symbol svg{fill:currentColor;stroke:none}
+#app .atm-menu-ia-chat .ico svg,#app .atm-grok-option .ico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#app .atm-menu-ia-chat .atm-ia-unread{margin-left:auto;min-width:21px;text-align:center;background:#0b7957;color:#fff;border-radius:10px;padding:3px 6px;font-size:11px;font-weight:850}
+#app:not(.is-admin) .header button.mark{position:relative}
+#app .header .atm-logo-unread{position:absolute;right:1px;top:1px;min-width:16px;height:16px;padding:0 3px;border:1px solid white;border-radius:9px;display:grid;place-items:center;background:#b72b27;color:white;font-size:9px;line-height:14px;font-weight:900;z-index:2}
+#app .header .atm-logo-unread[hidden]{display:none}
+#app .atm-grok-sheet .dialog{max-height:94%;overflow-y:auto;overscroll-behavior:contain}
+#app .atm-grok-sheet .atm-grok-title{font-weight:850;line-height:1.25;flex:1;min-width:0}
+#app .atm-grok-sheet .atm-grok-option{min-height:64px}
+#app .atm-grok-sheet .atm-grok-option .grow{overflow-wrap:anywhere}
+#app .atm-grok-sheet .atm-grok-vehicle{min-height:48px}
+#app .atm-grok-sheet .atm-grok-vehicle strong{overflow-wrap:anywhere}
+#app .atm-grok-sheet .atm-grok-form{display:flex;flex-direction:column;gap:12px}
+#app .atm-grok-sheet textarea{min-height:138px;max-height:40vh;resize:vertical;line-height:1.5;user-select:text;-webkit-user-select:text}
+#app .atm-grok-sheet .atm-grok-vehicle-label{font-size:13px;color:#123524;font-weight:800;background:#f4faf6;border:1px solid #d4e5d9;border-radius:10px;padding:11px;overflow-wrap:anywhere}
+#app .atm-grok-sheet .atm-grok-send{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px}
+#app .atm-grok-sheet .atm-grok-send svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
 /* Logo realmente circular en el encabezado de IA Chat, sin marco cuadrado. */
 #app .chathead .avatar.logoavatar{
   width:46px!important;height:46px!important;min-width:46px!important;
@@ -2140,6 +2161,7 @@ if(atmTaskDialogType(dialog.type)){
  else if(dialog.type==='accountmenu'){
  h='<div class="row"><h3>Opciones del taller</h3><button class="btn ghost" data-a="close" aria-label="Cerrar menú">×</button></div>'+
 
+ (atmGrokAllowed()?atmGrokIAChatMenuHTML():'')+
  (me?.role==='admin'?'<button type="button" class="opt atm-menu-logs" data-a="openlogs"><span class="ico">'+ATM_HEADER_LOGS+'</span><span><strong>Bitácoras</strong></span></button>':'')+
  (atmRingAdminAllowed()?'<button type="button" class="opt" data-atm-ring-open><span class="ico">'+ATM_RING_ICON+'</span><span><strong>Timbre ATM</strong></span></button>':'')+
  (atmAttendanceAdminAllowed()?'<button type="button" class="opt atm-menu-attendance" data-a="atm-attendance-admin"><span class="ico">'+ATM_AA_CLOCK+'</span><span><strong>Asistencia</strong></span></button>':'')+
@@ -2151,6 +2173,7 @@ if(atmTaskDialogType(dialog.type)){
  (me?.role==='admin'?'<button class="opt" data-a="openusers"><span class="ico">👤</span><span><strong>Usuarios</strong></span></button><button class="opt" data-a="atm-cleanup-open"><span class="ico">🧹</span><span><strong>Limpiar historial</strong><small>Seleccionar fechas y consultar registros</small></span></button>':'')+
  '<button class="opt atm-menu-logout" data-a="logout"><span class="ico">↪</span><span><strong>Cerrar sesión</strong></span></button>';
 }
+else if(atmGrokDialogType(dialog.type)){sheet=true;h=atmGrokDialogHTML(dialog);}
 else if(dialog.type==='atm-denied-notices'){
  const records=atmReadDeniedNotices(me?.uuid);
  h='<div class="row"><h3>Avisos no entregados</h3><button type="button" class="btn ghost" data-a="close">×</button></div>'+
@@ -2532,7 +2555,7 @@ else if(['deleteDay','deleteJob','deleteCopiedLogs'].includes(dialog.type)){
  '<div class="row"><button type="button" class="btn ghost" data-a="close" '+(dialog.processing?'disabled':'')+'>Cancelar</button>'+
  '<button type="button" class="btn red" data-a="deleteconfirm" '+(dialog.processing||(!n&&!nLogs)?'disabled':'')+'>Eliminar selección</button></div>';
 }
-return '<div class="modalwrap '+(sheet?'sheet':'')+(dialog.type==='accountmenu'?' atm-menu-wrap':'')+(atmTaskFullType(dialog.type)?' atm-task-full':'')+'"><div class="dialog"'+(atmTaskFullType(dialog.type)?' role="dialog" aria-modal="true"':'')+'>'+h+'</div></div>'}
+return '<div class="modalwrap '+(sheet?'sheet':'')+(dialog.type==='accountmenu'?' atm-menu-wrap':'')+(atmGrokDialogType(dialog.type)?' atm-grok-sheet':'')+(atmTaskFullType(dialog.type)?' atm-task-full':'')+'"><div class="dialog"'+((atmTaskFullType(dialog.type)||atmGrokDialogType(dialog.type))?' role="dialog" aria-modal="true"':'')+'>'+h+'</div></div>'}
 let historyBooted=false,suppressHistory=false,lastHistoryJSON='',historyRoute='';
 const ATM_QR_URL='https://xtoolautomd-bot.github.io/automotriz-medina-qr/';
 const ATM_VEHICLE_PORTAL_BASE='https://automotrizmedinaapp-ux.github.io/automotriz-medina-app/';
@@ -2607,7 +2630,7 @@ window.addEventListener('pageshow',e=>{if(e.persisted&&me&&history.state?.atmQr)
 let historyGroup=Number(history.state?.atmHistoryGroup)||0,highlightNotice=null,highlightWork=null;
 // Only genuine screen and modal transitions create browser history entries.
 function navRoute(){return JSON.stringify([tab,employee,thread,dialog?.type||null,dialog?.id??dialog?.taskId??null]);}
-function snapshotState(){return {atmManager:true,atmHistoryGroup:historyGroup,meId:me?.id||null,tab,employee,thread,day,week,filter,logDay,logWeek,logEmployee,logCategory,monthCursor,ctx,dialog:['created','logdelete','atm-employee-vehicle'].includes(dialog?.type)?null:dialog,draft};}
+function snapshotState(){return {atmManager:true,atmHistoryGroup:historyGroup,meId:me?.id||null,tab,employee,thread,day,week,filter,logDay,logWeek,logEmployee,logCategory,monthCursor,ctx,dialog:['created','logdelete','atm-employee-vehicle'].includes(dialog?.type)?null:atmGrokHistoryDialog(dialog),draft};}
 function restoreState(s){atmClockDismiss();if(!me)return;tab=s?.tab||'calendar';employee=s?.employee??null;thread=s?.thread??null;day=workday(s?.day||today);week=workday(s?.week||day);filter=s?.filter||'all';logDay=workday(s?.logDay||day);logWeek=workday(s?.logWeek||logDay);logEmployee=s?.logEmployee||'all';logCategory=reportKinds.some(x=>x.cat===s?.logCategory)?s.logCategory:'Registrar bitácora';monthCursor=s?.monthCursor||day.slice(0,7)+'-01';ctx=s?.ctx||null;dialog=s?.dialog||null;draft=s?.draft||'';error='';render();}
 function syncHistory(replace=false){
  if(atmQrScreen||atmExitScreen)return;
@@ -2677,10 +2700,161 @@ const ATM_NAV_INVOICES='<svg viewBox="0 0 28 30" aria-hidden="true"><path d="M5 
 const ATM_NAV_CARDS='<svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="5" width="24" height="18" rx="3"/><circle cx="9" cy="11" r="3"/><path d="M4.5 19v-1a4.5 4.5 0 0 1 9 0v1M17 10h5M17 14h5M17 18h3"/></svg>';
 const ATM_NAV_RECORDS='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6M9 10h6m-6 4h6m-6 4h4"/></svg>';
 const ATM_HEADER_LOGS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v14H7a3 3 0 0 0-3-3V4Zm16 0h-6a3 3 0 0 0-3 3v14h6a3 3 0 0 1 3-3V4Z"/></svg>';
+/* GRoK / WhatsApp: la comunicación externa no crea mensajes ni registros en Supabase.
+   Canal fijo autorizado; el usuario confirma el envío dentro de WhatsApp. */
+const ATM_NAV_GROK='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6.1 23.7A13.1 13.1 0 0 1 22.8 4.4l-3.2 3.3a9 9 0 0 0-10.3 13zM25.9 8.2A13.1 13.1 0 0 1 9.1 27.6l3.2-3.3a9 9 0 0 0 10.3-13z"/><path d="M1 31 31 1 21.7 14.8 13 23.2z"/></svg>';
+const ATM_GROK_PHONE='50361552132';
+const ATM_GROK_MAX=2000;
+const ATM_GROK_CATEGORIES=Object.freeze([
+ Object.freeze({id:'consultas',title:'Consultas y solicitudes',subtitle:'Seleccionar vehículo',requiresVehicle:true,icon:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 0c0 2-3 2.4-3 4.5M12 17h.01"/></svg>'}),
+ Object.freeze({id:'problemas',title:'Reportar problema',subtitle:'Seleccionar vehículo y describir el problema',requiresVehicle:true,icon:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3ZM12 9v6m0 3h.01"/></svg>'}),
+ Object.freeze({id:'administrativos',title:'Asuntos administrativos',subtitle:'Sugerencias y asuntos internos',requiresVehicle:false,icon:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 7h1m4 0h1M9 11h1m4 0h1M9 15h1m4 0h1m-4 6v-3h2v3"/></svg>'}),
+ Object.freeze({id:'libre',title:'Chat libre',subtitle:'Abrir WhatsApp directamente',requiresVehicle:false,icon:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11a9 9 0 0 1-13.5 7.8L3 20l1.2-4.5A9 9 0 1 1 21 11Z"/><path d="M8 11h8m-8 4h5"/></svg>'})
+]);
+function atmGrokAllowed(account=me){
+ return !!account&&account.active!==false&&['employee','supervisor'].includes(account.role);
+}
+function atmGrokActor(){return atmGrokAllowed()?String(me.uuid||me.id):''}
+function atmGrokDialogType(t){return ['atm-grok-menu','atm-grok-vehicles','atm-grok-compose'].includes(t)}
+function atmGrokCategory(id){return ATM_GROK_CATEGORIES.find(c=>c.id===id)||null}
+function atmGrokCurrent(p){return atmGrokAllowed()&&atmGrokDialogType(p?.type)&&p.owner===atmGrokActor()}
+function atmGrokHistoryDialog(p){
+ // El texto redactado no se guarda ni en la base de datos ni en el historial de navegación.
+ if(!atmGrokDialogType(p?.type))return p;
+ const {message,launching,...rest}=p;
+ return rest;
+}
+function atmGrokIAChatMenuHTML(){
+ let count=0;try{count=Math.max(0,Number(totalUnread())||0)}catch(_){}
+ return '<button type="button" class="opt atm-menu-ia-chat" data-a="atm-open-ia-chat"><span class="ico">'+ATM_NAV_CHAT+'</span><span class="grow"><strong>IA Chat</strong></span>'+
+ (count?'<span class="atm-ia-unread" aria-label="'+count+' avisos sin leer">'+(count>99?'99+':count)+'</span>':'')+'›</button>';
+}
+function atmGrokVehicles(){
+ if(!atmGrokAllowed()||!cloud.ready)return [];
+ const unique=new Map();
+ // Igual alcance temporal que el selector anterior: día elegido más fecha real local.
+ // Las tareas generales y finalizadas no son vehículos pendientes. Un plazo agotado
+ // no impide comunicar un problema al asistente por WhatsApp.
+ for(const date of atmReportDates()){
+  for(const item of schedule(me.id,date)){
+   const r=item.record;
+   if(!r||r.userId!==me.id||r.atmFinishedAt||r.atmIsGeneral===true)continue;
+   const title=String((item.kind==='job'?r.title:r.vehicle)||'').trim();
+   if(!title)continue;
+   const key=atmVehicleKey(title);
+   if(key&&!unique.has(key))unique.set(key,{key,title});
+  }
+ }
+ return [...unique.values()];
+}
+function atmGrokFindVehicle(key){return atmGrokVehicles().find(v=>v.key===key)||null}
+function atmGrokHeader(title,back=false){
+ return '<div class="row">'+(back?'<button type="button" class="btn ghost" data-a="atm-grok-back" aria-label="Volver">‹</button>':'')+
+ '<h3 class="atm-grok-title">'+esc(title)+'</h3><button type="button" class="btn ghost" data-a="close" aria-label="Cerrar">×</button></div>';
+}
+function atmGrokDialogHTML(p){
+ if(!atmGrokCurrent(p))return '<div class="alert">Este acceso ya no está disponible.</div><button type="button" class="btn ghost" data-a="close">Cerrar</button>';
+ if(p.type==='atm-grok-menu')return atmGrokHeader('¿Qué querés comunicar?')+
+  ATM_GROK_CATEGORIES.map(c=>'<button type="button" class="opt atm-grok-option" data-a="atm-grok-category" data-category="'+esc(c.id)+'"><span class="ico">'+c.icon+'</span><span class="grow"><strong>'+esc(c.title)+'</strong><small>'+esc(c.subtitle)+'</small></span>›</button>').join('');
+ const category=atmGrokCategory(p.category);
+ if(!category||category.id==='libre')return atmGrokHeader('Grok')+'<div class="alert">Esta categoría no está disponible.</div>';
+ if(p.type==='atm-grok-vehicles'&&category.requiresVehicle){
+  const vehicles=atmGrokVehicles();
+  return atmGrokHeader(category.title,true)+
+   (vehicles.length?vehicles.map(v=>'<button type="button" class="opt atm-grok-vehicle" data-a="atm-grok-vehicle" data-key="'+esc(v.key)+'"><span class="grow"><strong>'+esc(v.title)+'</strong></span>›</button>').join(''):
+    '<div class="notice">'+(cloud.ready?'No tenés vehículos pendientes asignados para el día seleccionado ni para hoy.':'Esperá a que se cargue tu calendario para seleccionar un vehículo.')+'</div>')+
+   '<button type="button" class="btn ghost" data-a="atm-grok-back">Volver</button>';
+ }
+ if(p.type==='atm-grok-compose'){
+  const selected=category.requiresVehicle?atmGrokFindVehicle(p.vehicleKey):null;
+  const canSend=(!category.requiresVehicle||!!selected)&&!!String(p.message||'').trim();
+  return atmGrokHeader(category.title,true)+
+   '<form id="atm-grok-form" class="atm-grok-form">'+
+   (category.requiresVehicle?'<div class="atm-grok-vehicle-label"><strong>Vehículo:</strong> '+esc(selected?.title||p.vehicleTitle||'No disponible')+'</div>':'')+
+   (category.requiresVehicle&&!selected?'<div class="alert">El vehículo ya no está disponible. Volvé y seleccioná un vehículo vigente.</div>':'')+
+   '<label class="field">Mensaje<textarea id="atm-grok-message" name="message" maxlength="'+ATM_GROK_MAX+'" placeholder="Escribí lo que necesitás comunicar…" required>'+esc(p.message||'')+'</textarea></label>'+
+   '<button id="atm-grok-send" type="submit" class="btn atm-grok-send" '+(canSend?'':'disabled')+'>Enviar <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg></button></form>';
+ }
+ return atmGrokHeader('Grok')+'<div class="alert">Opción no disponible.</div>';
+}
+function atmGrokOpen(){
+ if(!atmGrokAllowed())return;
+ if(dialog)return;
+ showDialog({type:'atm-grok-menu',owner:atmGrokActor()});
+}
+function atmGrokOpenIAChat(){
+ if(!atmGrokAllowed()||dialog?.type!=='accountmenu')return;
+ closeDialog();
+ if(tab!=='chat'){tab='chat';thread=null;employee=null;ctx=null;draft='';render();}
+ atmRefreshChatOnEntry();
+}
+function atmGrokOpenCategory(id){
+ if(dialog?.type!=='atm-grok-menu'||!atmGrokCurrent(dialog))return;
+ const c=atmGrokCategory(id);if(!c)return;
+ if(c.id==='libre'){atmGrokNavigate(atmGrokLink(c.id));return}
+ showDialog({type:c.requiresVehicle?'atm-grok-vehicles':'atm-grok-compose',owner:atmGrokActor(),category:c.id,message:''});
+ if(!c.requiresVehicle)overlay.querySelector('#atm-grok-message')?.focus({preventScroll:true});
+}
+function atmGrokSelectVehicle(key){
+ if(dialog?.type!=='atm-grok-vehicles'||!atmGrokCurrent(dialog))return;
+ const c=atmGrokCategory(dialog.category),v=atmGrokFindVehicle(key);
+ if(!c?.requiresVehicle||!v){notify('Este vehículo ya no está disponible.');overlay.innerHTML=modalHTML();return}
+ showDialog({type:'atm-grok-compose',owner:atmGrokActor(),category:c.id,vehicleKey:v.key,vehicleTitle:v.title,message:dialog.message||''});
+ overlay.querySelector('#atm-grok-message')?.focus({preventScroll:true});
+}
+function atmGrokBack(){
+ if(!atmGrokCurrent(dialog))return;
+ const p=dialog,c=atmGrokCategory(p.category);
+ if(p.type==='atm-grok-compose'&&c?.requiresVehicle){
+  showDialog({type:'atm-grok-vehicles',owner:atmGrokActor(),category:c.id,message:p.message||''});return;
+ }
+ showDialog({type:'atm-grok-menu',owner:atmGrokActor()});
+}
+function atmGrokLink(categoryId,vehicle='',body=''){
+ const c=atmGrokCategory(categoryId);
+ if(!c)throw Error('Categoría no válida.');
+ const base='https://wa.me/'+ATM_GROK_PHONE;
+ if(c.id==='libre')return base;
+ const value=String(body||'').trim();
+ if(!value||value.length>ATM_GROK_MAX)throw Error('Escribí un mensaje de hasta '+ATM_GROK_MAX+' caracteres.');
+ const title=String(vehicle||'').trim();
+ if(c.requiresVehicle&&!title)throw Error('Seleccioná un vehículo vigente.');
+ const message='*'+c.title.toLocaleUpperCase('es-SV')+'*'+(c.requiresVehicle?'\n*Vehículo:* '+title:'')+'\n\n'+value;
+ return base+'?text='+encodeURIComponent(typeof message.toWellFormed==='function'?message.toWellFormed():message);
+}
+function atmGrokNavigate(url){
+ if(!atmGrokCurrent(dialog)||dialog.launching)return;
+ const p=dialog;p.launching=true;
+ // Navegación inmediata dentro del gesto de pulsar Enviar; no hay ventanas
+ // emergentes ni solicitudes asíncronas entre el gesto y el enlace universal.
+ try{window.location.assign(url)}
+ catch(e){p.launching=false;notify('No se pudo abrir WhatsApp. Reintentá.');return}
+ // Cierra el menú antes de volver a ATM Manager; no confirma un envío externo.
+ closeDialog();
+}
+root.addEventListener('input',e=>{
+ if(e.target.id!=='atm-grok-message'||dialog?.type!=='atm-grok-compose'||!atmGrokCurrent(dialog))return;
+ dialog.message=e.target.value;
+ const c=atmGrokCategory(dialog.category),button=overlay.querySelector('#atm-grok-send');
+ if(button)button.disabled=!c||!dialog.message.trim()||dialog.message.length>ATM_GROK_MAX||(c.requiresVehicle&&!atmGrokFindVehicle(dialog.vehicleKey));
+});
+root.addEventListener('submit',e=>{
+ if(e.target.id!=='atm-grok-form')return;
+ e.preventDefault();e.stopImmediatePropagation();
+ if(dialog?.type!=='atm-grok-compose'||!atmGrokCurrent(dialog))return;
+ const c=atmGrokCategory(dialog.category),value=String(new FormData(e.target).get('message')||'').trim();
+ dialog.message=value;
+ if(!c||c.id==='libre')return;
+ const v=c.requiresVehicle?atmGrokFindVehicle(dialog.vehicleKey):null;
+ if(c.requiresVehicle&&!v){notify('El vehículo ya no está disponible.');overlay.innerHTML=modalHTML();return}
+ try{atmGrokNavigate(atmGrokLink(c.id,v?.title||'',value))}
+ catch(error){notify(error.message)}
+},true);
+
 function atmNavTabs(){
  if(!me)return [];
  return me.role==='admin'?[['calendar','Calendario',ATM_NAV_CALENDAR],['tasks','Tareas',ATM_NAV_TASKS],['chat','Chat',ATM_NAV_CHAT],['entry-notices','Notificaciones','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>']]:
-  [['calendar','Calendario',ATM_NAV_CALENDAR],['chat','IA Chat',ATM_NAV_CHAT],['records','Registros',ATM_NAV_RECORDS]];
+  [['calendar','Calendario',ATM_NAV_CALENDAR],atmGrokAllowed()?['grok','Grok',ATM_NAV_GROK]:['chat','IA Chat',ATM_NAV_CHAT],['records','Registros',ATM_NAV_RECORDS]];
 }
 function atmHeaderActionsHTML(chatDetail=false){
  if(!me)return '';
@@ -2692,7 +2866,7 @@ function atmHeaderActionsHTML(chatDetail=false){
  return buttons.length?'<div class="atm-header-actions'+(chatDetail?' atm-chat-portals':'')+(buttons.length===4?' atm-header-four':buttons.length===3?' atm-header-three':'')+'">'+buttons.join('')+'</div>':'';
 }
 function atmHeaderBrandHTML(){
- const mark='<button type="button" class="mark" data-a="atm-account-menu" aria-label="Abrir menú del taller" title="Opciones del taller">'+logoIMG()+'</button>';
+ const mark='<button type="button" class="mark" data-a="atm-account-menu" aria-label="Abrir menú del taller" title="Opciones del taller">'+logoIMG()+(atmGrokAllowed()?'<span class="atm-logo-unread" hidden aria-hidden="true"></span>':'')+'</button>';
  const name='<strong>ATM Manager</strong><small>AUTOMOTRIZ MEDINA SV</small>';
  return atmCardsPortalUrl()?'<div class="atm-admin-brand">'+mark+name+'</div>':atmAttendanceIsDemo()?'<div class="atm-pilot-brand">'+mark+name+'</div>':mark+'<div class="grow">'+name+'</div>';
 }
@@ -2703,6 +2877,8 @@ function atmRenderBottomNavigation(){
  const tabs=atmNavTabs(); let chatCount=0,calendarCount=0;
  try{chatCount=Number(totalUnread())||0;}catch(e){console.warn('Contador de chat no disponible:',e);}
  try{calendarCount=unreadCalendar().length||0;}catch(e){console.warn('Contador de calendario no disponible:',e);}
+ const logoBadge=head.querySelector('.atm-logo-unread');
+ if(logoBadge){logoBadge.hidden=!chatCount;logoBadge.textContent=chatCount>99?'99+':String(chatCount);logoBadge.parentElement.setAttribute('aria-label',chatCount?'Abrir menú del taller · '+chatCount+' avisos sin leer en IA Chat':'Abrir menú del taller');}
  nav.style.display='grid';
  nav.style.gridTemplateColumns='repeat('+tabs.length+',minmax(0,1fr))';
  nav.innerHTML=tabs.map(([key,title,symbol])=>
@@ -4668,7 +4844,7 @@ root.addEventListener('click',e=>{
  }
 },true);
 
-root.addEventListener('click',e=>{if(Date.now()<blockedClick&&(e.target.closest('[data-a="date"]')||e.target.closest('[data-a="editjob"]')||e.target.closest('[data-a="editbooking"]')||e.target.closest('[data-a="atm-edit-standalone"]')))return;const navbtn=e.target.closest('[data-tab]');if(navbtn){if(navbtn.dataset.tab==='vineta'){atmQrOpen();return;}if(navbtn.dataset.tab==='gestion'){atmQrOpen('vehicles');return;}if(navbtn.dataset.tab==='facturas'){atmQrOpen('invoices');return;}if(navbtn.dataset.tab==='tarjetas'){atmQrOpen('cards');return;}if(navbtn.dataset.tab==='records'&&tab==='chat'&&(ctx||draft.trim()||main.querySelector('#draft')?.value?.trim())){notify('Guardá o cancelá la redacción antes de abrir Registros.');return;}if(me?.role!=='admin'&&navbtn.dataset.tab==='calendar'&&tab==='calendar'&&unreadCalendar().length){atmAcknowledgeCalendarBadge();return;}tab=navbtn.dataset.tab;employee=null;thread=null;ctx=null;draft='';closeDialog();render();if(tab==='chat')atmRefreshChatOnEntry();return}const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(a==='atm-open-calendar-change'){viewCalendarChange(b.dataset.id);return}if(a==='atm-log-editor-cancel'&&dialog?.type==='logeditor'){ctx=null;draft='';closeDialog();render();return}
+root.addEventListener('click',e=>{if(Date.now()<blockedClick&&(e.target.closest('[data-a="date"]')||e.target.closest('[data-a="editjob"]')||e.target.closest('[data-a="editbooking"]')||e.target.closest('[data-a="atm-edit-standalone"]')))return;const navbtn=e.target.closest('[data-tab]');if(navbtn){if(navbtn.dataset.tab==='grok'){atmGrokOpen();return;}if(navbtn.dataset.tab==='vineta'){atmQrOpen();return;}if(navbtn.dataset.tab==='gestion'){atmQrOpen('vehicles');return;}if(navbtn.dataset.tab==='facturas'){atmQrOpen('invoices');return;}if(navbtn.dataset.tab==='tarjetas'){atmQrOpen('cards');return;}if(navbtn.dataset.tab==='records'&&tab==='chat'&&(ctx||draft.trim()||main.querySelector('#draft')?.value?.trim())){notify('Guardá o cancelá la redacción antes de abrir Registros.');return;}if(me?.role!=='admin'&&navbtn.dataset.tab==='calendar'&&tab==='calendar'&&unreadCalendar().length){atmAcknowledgeCalendarBadge();return;}tab=navbtn.dataset.tab;employee=null;thread=null;ctx=null;draft='';closeDialog();render();if(tab==='chat')atmRefreshChatOnEntry();return}const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(a==='atm-open-ia-chat'){atmGrokOpenIAChat();return;}if(a==='atm-grok-category'){atmGrokOpenCategory(b.dataset.category);return;}if(a==='atm-grok-vehicle'){atmGrokSelectVehicle(b.dataset.key);return;}if(a==='atm-grok-back'){atmGrokBack();return;}if(a==='atm-open-calendar-change'){viewCalendarChange(b.dataset.id);return}if(a==='atm-log-editor-cancel'&&dialog?.type==='logeditor'){ctx=null;draft='';closeDialog();render();return}
 if(a==='atm-log-editor-draft'&&dialog?.type==='logeditor'&&me?.role!=='admin'&&ctx?.category==='Registrar bitácora'){
  draft=overlay.querySelector('#atm-log-text')?.value||draft;
  if(ctx.jobId!=null)drafts[me.id+':'+ctx.jobId]=draft;
